@@ -1,5 +1,8 @@
 package com.something.support.dto;
 
+import com.something.support.kanban.dto.DashboardStatsResponse;
+import com.something.support.kanban.dto.ModuleAnalyticsResponse;
+
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 

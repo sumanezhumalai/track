@@ -1,8 +1,11 @@
 package com.something.support.service;
 
-import com.something.support.dto.SessionRequest;
-import com.something.support.entity.TeamSession;
-import com.something.support.repository.TeamSessionRepository;
+import com.something.support.core.audit.AuditService;
+import com.something.support.sessions.service.SessionService;
+
+import com.something.support.sessions.dto.SessionRequest;
+import com.something.support.sessions.entity.TeamSession;
+import com.something.support.sessions.repository.TeamSessionRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

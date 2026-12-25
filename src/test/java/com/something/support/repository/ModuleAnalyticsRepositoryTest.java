@@ -1,10 +1,15 @@
 package com.something.support.repository;
 
-import com.something.support.entity.Module;
-import com.something.support.entity.Project;
-import com.something.support.entity.ProjectMember;
-import com.something.support.entity.ProjectVersion;
-import com.something.support.enums.ModuleStatus;
+import com.something.support.kanban.repository.ModuleRepository;
+import com.something.support.kanban.repository.ProjectMemberRepository;
+import com.something.support.kanban.repository.ProjectRepository;
+import com.something.support.kanban.repository.ProjectVersionRepository;
+
+import com.something.support.kanban.entity.Module;
+import com.something.support.kanban.entity.Project;
+import com.something.support.kanban.entity.ProjectMember;
+import com.something.support.kanban.entity.ProjectVersion;
+import com.something.support.kanban.enums.ModuleStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

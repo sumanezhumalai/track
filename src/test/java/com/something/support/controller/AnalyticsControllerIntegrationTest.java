@@ -1,7 +1,7 @@
 package com.something.support.controller;
 
-import com.something.support.entity.DevSupport;
-import com.something.support.repository.DevSupportRepository;
+import com.something.support.identity.entity.DevSupport;
+import com.something.support.identity.repository.DevSupportRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;

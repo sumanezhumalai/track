@@ -1,16 +1,18 @@
 package com.something.support.service;
 
-import com.something.support.dto.DashboardStatsResponse;
-import com.something.support.dto.ModuleAnalyticsResponse;
-import com.something.support.entity.Module;
-import com.something.support.entity.Project;
-import com.something.support.entity.ProjectMember;
-import com.something.support.entity.ProjectVersion;
-import com.something.support.enums.ModuleStatus;
-import com.something.support.repository.ModuleRepository;
-import com.something.support.repository.ProjectMemberRepository;
-import com.something.support.repository.ProjectRepository;
-import com.something.support.repository.ProjectVersionRepository;
+import com.something.support.kanban.service.ModuleAnalyticsService;
+
+import com.something.support.kanban.dto.DashboardStatsResponse;
+import com.something.support.kanban.dto.ModuleAnalyticsResponse;
+import com.something.support.kanban.entity.Module;
+import com.something.support.kanban.entity.Project;
+import com.something.support.kanban.entity.ProjectMember;
+import com.something.support.kanban.entity.ProjectVersion;
+import com.something.support.kanban.enums.ModuleStatus;
+import com.something.support.kanban.repository.ModuleRepository;
+import com.something.support.kanban.repository.ProjectMemberRepository;
+import com.something.support.kanban.repository.ProjectRepository;
+import com.something.support.kanban.repository.ProjectVersionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

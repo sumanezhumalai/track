@@ -1,7 +1,7 @@
 package com.something.support.controller;
 
-import com.something.support.entity.DevSupport;
-import com.something.support.repository.DevSupportRepository;
+import com.something.support.identity.entity.DevSupport;
+import com.something.support.identity.repository.DevSupportRepository;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -55,13 +55,13 @@ class SessionControllerTest {
         http.send(loginReq, HttpResponse.BodyHandlers.ofString());
     }
 
-    @Autowired com.something.support.repository.TeamSessionRepository sessionRepo;
+    @Autowired com.something.support.sessions.repository.TeamSessionRepository sessionRepo;
 
     @Test
     @Order(1)
     void dev_cannot_delete_other_dev_session() throws Exception {
-        com.something.support.entity.TeamSession otherSession = sessionRepo.save(
-                com.something.support.entity.TeamSession.builder()
+        com.something.support.sessions.entity.TeamSession otherSession = sessionRepo.save(
+                com.something.support.sessions.entity.TeamSession.builder()
                         .devName("otherDev")
                         .aeName("aeTest")
                         .sessionDescription("Belongs to other dev")
@@ -79,8 +79,8 @@ class SessionControllerTest {
     @Test
     @Order(4)
     void dev_can_delete_own_session() throws Exception {
-        com.something.support.entity.TeamSession ownSession = sessionRepo.save(
-                com.something.support.entity.TeamSession.builder()
+        com.something.support.sessions.entity.TeamSession ownSession = sessionRepo.save(
+                com.something.support.sessions.entity.TeamSession.builder()
                         .devName("testdev")
                         .aeName("aeTest")
                         .sessionDescription("To be deleted by owner")
@@ -143,7 +143,7 @@ class SessionControllerTest {
     @Order(5)
     void dev_only_receives_own_sessions_in_list() throws Exception {
         sessionRepo.save(
-                com.something.support.entity.TeamSession.builder()
+                com.something.support.sessions.entity.TeamSession.builder()
                         .devName("otherDevSecret")
                         .aeName("aeTest")
                         .sessionDescription("Secret other dev session")
