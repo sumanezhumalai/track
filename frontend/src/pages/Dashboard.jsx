@@ -21,7 +21,9 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import LiveTimer from '../components/LiveTimer'
+import MaintenanceNotice from '../components/MaintenanceNotice'
 import api from '../api/axios'
+import { parseMaintenanceError } from '../api/maintenance'
 import { getStoredUser } from '../lib/avatar'
 
 import ModulesDashboardView from '../components/dashboard/ModulesDashboardView'
@@ -32,6 +34,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [modulesLoading, setModulesLoading] = useState(false)
   const [error, setError] = useState('')
+  const [maintenance, setMaintenance] = useState(null)
   const [activeDomain, setActiveDomain] = useState(() => {
     return localStorage.getItem('egs_dashboard_active_tab') || 'modules'
   })
@@ -47,11 +50,17 @@ export default function Dashboard() {
   const fetchSessions = async () => {
     setLoading(true)
     setError('')
+    setMaintenance(null)
     try {
       const res = await api.get('/sessions')
       setSessions(res.data || [])
-    } catch {
-      setError('Failed to fetch support sessions.')
+    } catch (err) {
+      const maint = parseMaintenanceError(err)
+      if (maint) {
+        setMaintenance(maint)
+      } else {
+        setError('Failed to fetch support sessions.')
+      }
     } finally {
       setLoading(false)
     }
@@ -178,6 +187,15 @@ export default function Dashboard() {
 
       <div className={activeDomain === 'sessions' ? 'animate-view-fade-in block space-y-6' : 'hidden'}>
 
+      {maintenance ? (
+        <MaintenanceNotice
+          service={maintenance.service || 'sessions'}
+          message={maintenance.message}
+          onRetry={fetchSessions}
+          retrying={loading}
+        />
+      ) : (
+        <>
       {error && (
         <div className="p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
@@ -324,6 +342,8 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+        </>
+      )}
       </div>
     </div>
   )

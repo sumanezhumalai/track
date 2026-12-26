@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils'
 import { getPriorityStyles, calculateProgress } from '@/lib/taskUtils'
 import { CalendarClockIcon, Loader2Icon, AlertCircleIcon, ListTodo } from 'lucide-react'
 import api from '@/api/axios'
+import { parseMaintenanceError } from '@/api/maintenance'
+import MaintenanceNotice from '@/components/MaintenanceNotice'
 import { getAvatarInitials, getAvatarColorClass, normalizeUserData } from '@/lib/avatar'
 import ErrorBoundary from '@/components/ErrorBoundary'
 
@@ -244,6 +246,7 @@ export default function KanbanBoard({
   const [userMap, setUserMap] = useState({})               // devName → user info
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [maintenance, setMaintenance] = useState(null)
   const [activeVersionId, setActiveVersionId] = useState(null)
   const [selectedTask, setSelectedTask] = useState(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
@@ -308,6 +311,7 @@ export default function KanbanBoard({
   const loadBoard = useCallback(async (pid, vId, { silent = false } = {}) => {
     if (!silent) {
       setLoading(true)
+      setMaintenance(null)
     }
     setError(null)
     try {
@@ -354,7 +358,10 @@ export default function KanbanBoard({
         }
       }
     } catch (err) {
-      if (!silent) {
+      const maint = parseMaintenanceError(err)
+      if (maint) {
+        setMaintenance(maint)
+      } else if (!silent) {
         setError(err.response?.data?.message || 'Could not load board data.')
       }
     } finally {
@@ -633,6 +640,21 @@ export default function KanbanBoard({
     return (
       <div className='flex h-full items-center justify-center'>
         <Loader2Icon className='size-6 animate-spin text-muted-foreground' />
+      </div>
+    )
+  }
+
+  if (maintenance) {
+    return (
+      <div className='flex h-full items-center justify-center p-6 bg-dotted-grid'>
+        <div className='max-w-lg w-full'>
+          <MaintenanceNotice
+            service={maintenance.service || 'kanban'}
+            message={maintenance.message}
+            onRetry={() => loadBoard(projectId, activeVersionId)}
+            retrying={loading}
+          />
+        </div>
       </div>
     )
   }

@@ -14,6 +14,8 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { fetchDashboardStats } from '../../api/modulesAnalytics'
+import { parseMaintenanceError } from '../../api/maintenance'
+import MaintenanceNotice from '../MaintenanceNotice'
 import { getAvatarInitials } from '../../lib/avatar'
 
 const ModulesDashboardView = forwardRef(function ModulesDashboardView({ onLoadingChange }, ref) {
@@ -21,17 +23,24 @@ const ModulesDashboardView = forwardRef(function ModulesDashboardView({ onLoadin
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [maintenance, setMaintenance] = useState(null)
   const [activeTab, setActiveTab] = useState('deadlines') // 'deadlines' | 'recent'
 
   const loadStats = async () => {
     setLoading(true)
     onLoadingChange?.(true)
     setError('')
+    setMaintenance(null)
     try {
       const res = await fetchDashboardStats()
       setData(res)
-    } catch {
-      setError('Failed to load modules dashboard metrics. Please try again.')
+    } catch (err) {
+      const maint = parseMaintenanceError(err)
+      if (maint) {
+        setMaintenance(maint)
+      } else {
+        setError('Failed to load modules dashboard metrics. Please try again.')
+      }
     } finally {
       setLoading(false)
       onLoadingChange?.(false)
@@ -64,6 +73,17 @@ const ModulesDashboardView = forwardRef(function ModulesDashboardView({ onLoadin
           <div className="h-72 bg-white border border-gh-border rounded-lg p-5" />
         </div>
       </div>
+    )
+  }
+
+  if (maintenance) {
+    return (
+      <MaintenanceNotice
+        service={maintenance.service || 'kanban'}
+        message={maintenance.message}
+        onRetry={loadStats}
+        retrying={loading}
+      />
     )
   }
 

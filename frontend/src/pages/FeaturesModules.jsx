@@ -9,6 +9,8 @@ import {
   FolderGit2,
 } from 'lucide-react'
 import api from '../api/axios'
+import { parseMaintenanceError } from '../api/maintenance'
+import MaintenanceNotice from '../components/MaintenanceNotice'
 import ProjectCard from '../components/ProjectCard'
 import ProjectModal from '../components/ProjectModal'
 import BranchManagementModal from '../components/BranchManagementModal'
@@ -21,6 +23,7 @@ export default function FeaturesModules() {
   const [versionsMap, setVersionsMap] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [maintenance, setMaintenance] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
 
   // Modals state
@@ -37,6 +40,7 @@ export default function FeaturesModules() {
   const fetchProjectsAndVersions = async () => {
     setLoading(true)
     setError('')
+    setMaintenance(null)
     try {
       const pRes = await api.get('/kanban/projects')
       const projs = pRes.data || []
@@ -56,10 +60,15 @@ export default function FeaturesModules() {
       )
       setVersionsMap(vMap)
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          'Failed to load projects. Please verify your connection or login session.'
-      )
+      const maint = parseMaintenanceError(err)
+      if (maint) {
+        setMaintenance(maint)
+      } else {
+        setError(
+          err.response?.data?.message ||
+            'Failed to load projects. Please verify your connection or login session.'
+        )
+      }
     } finally {
       setLoading(false)
     }
@@ -155,6 +164,16 @@ export default function FeaturesModules() {
         </div>
       </div>
 
+      {/* Maintenance panel */}
+      {maintenance ? (
+        <MaintenanceNotice
+          service={maintenance.service || 'kanban'}
+          message={maintenance.message}
+          onRetry={fetchProjectsAndVersions}
+          retrying={loading}
+        />
+      ) : (
+        <>
       {/* Error alert */}
       {error && (
         <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
@@ -256,6 +275,8 @@ export default function FeaturesModules() {
         confirmWord="confirm"
         loading={deleteLoading}
       />
+        </>
+      )}
     </div>
   )
 }

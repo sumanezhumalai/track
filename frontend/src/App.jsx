@@ -6,8 +6,10 @@ import Dashboard from './pages/Dashboard'
 import Sessions from './pages/Sessions'
 import FeaturesModules from './pages/FeaturesModules'
 import ModulesPage from './pages/ModulesPage'
-import UserManagement from './pages/UserManagement'
 import TeamAnalytics from './pages/TeamAnalytics'
+import TicketsPage from './pages/TicketsPage'
+import TicketDetailPage from './pages/TicketDetailPage'
+import AdminConsolePage from './pages/AdminConsolePage'
 import ProtectedRoute from './components/ProtectedRoute'
 import AppLayout from './components/AppLayout'
 
@@ -55,15 +57,36 @@ export default function App() {
         }
       />
       <Route
-        path="/users"
+        path="/tickets"
         element={
-          <ProtectedRoute roles={['admin']}>
+          <ProtectedRoute>
             <AppLayout>
-              <UserManagement />
+              <TicketsPage />
             </AppLayout>
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/tickets/:ticketId"
+        element={
+          <ProtectedRoute>
+            <TicketDetailPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute roles={['admin']}>
+            <AppLayout>
+              <AdminConsolePage />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/ticket-modules" element={<Navigate to="/admin?tab=modules" replace />} />
+      <Route path="/maintenance" element={<Navigate to="/admin?tab=status" replace />} />
+      <Route path="/users" element={<Navigate to="/admin?tab=users" replace />} />
       <Route
         path="/analytics"
         element={

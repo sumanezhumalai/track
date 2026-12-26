@@ -10,13 +10,17 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import SessionCard from '../components/SessionCard'
+import MaintenanceNotice from '../components/MaintenanceNotice'
 import api from '../api/axios'
+import { parseMaintenanceError } from '../api/maintenance'
 import { getStoredUser } from '../lib/avatar'
 
 export default function Sessions() {
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [maintenance, setMaintenance] = useState(null)
+  const [usersMaintenance, setUsersMaintenance] = useState(null)
   const [successMsg, setSuccessMsg] = useState('')
 
   // Filters
@@ -46,11 +50,17 @@ export default function Sessions() {
   const fetchSessions = async () => {
     setLoading(true)
     setError('')
+    setMaintenance(null)
     try {
       const res = await api.get('/sessions')
       setSessions(res.data || [])
     } catch (err) {
-      setError('Failed to load sessions.')
+      const maint = parseMaintenanceError(err)
+      if (maint) {
+        setMaintenance(maint)
+      } else {
+        setError('Failed to load sessions.')
+      }
     } finally {
       setLoading(false)
     }
@@ -58,20 +68,19 @@ export default function Sessions() {
 
   const fetchUserOptions = async () => {
     setLoadingAe(true)
+    setUsersMaintenance(null)
     try {
-      if (isAdmin) {
-        const [devRes, aeRes] = await Promise.all([
-          api.get('/users/dev').catch(() => ({ data: [] })),
-          api.get('/users/ae').catch(() => ({ data: [] })),
-        ])
-        setDevOptions(devRes.data || [])
-        setAeOptions(aeRes.data || [])
-      } else {
-        const aeRes = await api.get('/users/ae').catch(() => ({ data: [] }))
-        setAeOptions(aeRes.data || [])
+      const aePromise = api.get('/users/ae')
+      const devPromise = isAdmin ? api.get('/users/dev').catch(() => ({ data: [] })) : Promise.resolve({ data: [] })
+      const [aeRes, devRes] = await Promise.all([aePromise, devPromise])
+      setAeOptions(aeRes.data || [])
+      if (isAdmin) setDevOptions(devRes.data || [])
+    } catch (err) {
+      const maint = parseMaintenanceError(err)
+      if (maint) {
+        setUsersMaintenance(maint)
+        setAeOptions([])
       }
-    } catch {
-      // non-fatal
     } finally {
       setLoadingAe(false)
     }
@@ -255,6 +264,18 @@ export default function Sessions() {
         </div>
       )}
 
+      {maintenance ? (
+        <MaintenanceNotice
+          service={maintenance.service || 'sessions'}
+          message={maintenance.message}
+          onRetry={() => {
+            fetchSessions()
+            fetchUserOptions()
+          }}
+          retrying={loading}
+        />
+      ) : (
+        <>
       {error && (
         <div className="p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
           <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
@@ -397,10 +418,14 @@ export default function Sessions() {
                       value={formAeName}
                       onChange={(e) => setFormAeName(e.target.value)}
                       className="input bg-white cursor-pointer pr-10 appearance-none font-medium"
-                      disabled={loadingAe}
+                      disabled={loadingAe || Boolean(usersMaintenance)}
                     >
                       <option value="" disabled>
-                        {loadingAe ? 'Loading GeneralSupport engineers...' : 'Select GeneralSupport engineer...'}
+                        {loadingAe
+                          ? 'Loading GeneralSupport engineers...'
+                          : usersMaintenance
+                            ? 'AE list paused (users maintenance)'
+                            : 'Select GeneralSupport engineer...'}
                       </option>
                       {aeOptions.map((ae) => (
                         <option key={ae.aeId || ae.aeName} value={ae.aeName}>
@@ -412,10 +437,21 @@ export default function Sessions() {
                       <ChevronDown className="w-4 h-4" />
                     </div>
                   </div>
-                  {!loadingAe && aeOptions.length === 0 && (
-                    <p className="text-[11px] text-amber-600 mt-1">
-                      No GeneralSupport engineers available.
-                    </p>
+                  {usersMaintenance ? (
+                    <MaintenanceNotice
+                      variant="banner"
+                      service="users"
+                      message={usersMaintenance.message}
+                      onRetry={fetchUserOptions}
+                      retrying={loadingAe}
+                      className="mt-2"
+                    />
+                  ) : (
+                    !loadingAe && aeOptions.length === 0 && (
+                      <p className="text-[11px] text-amber-600 mt-1">
+                        No GeneralSupport engineers available.
+                      </p>
+                    )
                   )}
                 </div>
 
@@ -442,7 +478,7 @@ export default function Sessions() {
                   <button
                     type="submit"
                     className="btn-primary text-xs"
-                    disabled={modalLoading}
+                    disabled={modalLoading || Boolean(usersMaintenance)}
                   >
                     {modalLoading ? 'Starting...' : 'Start Session'}
                   </button>
@@ -573,6 +609,16 @@ export default function Sessions() {
                       <ChevronDown className="w-4 h-4" />
                     </div>
                   </div>
+                  {usersMaintenance && (
+                    <MaintenanceNotice
+                      variant="banner"
+                      service="users"
+                      message={usersMaintenance.message}
+                      onRetry={fetchUserOptions}
+                      retrying={loadingAe}
+                      className="mt-2"
+                    />
+                  )}
                 </div>
 
                 <div>
@@ -606,6 +652,8 @@ export default function Sessions() {
             </div>
           </div>
         )}
+        </>
+      )}
     </div>
   )
 }

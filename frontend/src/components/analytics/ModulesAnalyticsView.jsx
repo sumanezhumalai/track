@@ -36,6 +36,8 @@ import {
   fetchDevSupportUsers,
 } from '../../api/modulesAnalytics'
 import { getAvatarInitials } from '../../lib/avatar'
+import { parseMaintenanceError } from '../../api/maintenance'
+import MaintenanceNotice from '../MaintenanceNotice'
 import StyledSelect from './StyledSelect'
 
 // Greenhouse harmonious greens and complementary chart palette
@@ -75,6 +77,7 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [maintenance, setMaintenance] = useState(null)
 
   // 1. Initial dropdown options load
   useEffect(() => {
@@ -144,8 +147,14 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
         to: toDate,
       })
       setData(res)
-    } catch {
-      setError('Failed to load module analytics telemetry. Verify Admin permissions.')
+      setMaintenance(null)
+    } catch (err) {
+      const maint = parseMaintenanceError(err)
+      if (maint) {
+        setMaintenance(maint)
+      } else {
+        setError('Failed to load module analytics telemetry. Verify Admin permissions.')
+      }
     } finally {
       setLoading(false)
       onLoadingChange?.(false)
@@ -426,6 +435,15 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
         </div>
       </div>
 
+      {maintenance ? (
+        <MaintenanceNotice
+          service={maintenance.service || 'analytics'}
+          message={maintenance.message}
+          onRetry={loadAnalytics}
+          retrying={loading}
+        />
+      ) : (
+        <>
       {error && (
         <div className="p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
@@ -890,6 +908,8 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
           </table>
         </div>
       </div>
+        </>
+      )}
     </div>
   )
 })

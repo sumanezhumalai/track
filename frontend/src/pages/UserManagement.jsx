@@ -17,14 +17,17 @@ import {
   Clock,
 } from 'lucide-react'
 import api from '../api/axios'
+import { parseMaintenanceError } from '../api/maintenance'
+import MaintenanceNotice from '../components/MaintenanceNotice'
 import { getAvatarInitials } from '../lib/avatar'
 
-export default function UserManagement() {
+export default function UserManagement({ embedded = false }) {
   const [activeTab, setActiveTab] = useState('DEV') // 'DEV' | 'AE'
   const [devUsers, setDevUsers] = useState([])
   const [aeUsers, setAeUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [maintenance, setMaintenance] = useState(null)
   const [successMsg, setSuccessMsg] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -44,6 +47,7 @@ export default function UserManagement() {
   const fetchUsers = async () => {
     setLoading(true)
     setError('')
+    setMaintenance(null)
     try {
       const [devRes, aeRes] = await Promise.all([
         api.get('/users/dev'),
@@ -51,8 +55,13 @@ export default function UserManagement() {
       ])
       setDevUsers(devRes.data || [])
       setAeUsers(aeRes.data || [])
-    } catch {
-      setError('Failed to fetch user directory. Admin privileges required.')
+    } catch (err) {
+      const maint = parseMaintenanceError(err)
+      if (maint) {
+        setMaintenance(maint)
+      } else {
+        setError('Failed to fetch user directory. Admin privileges required.')
+      }
     } finally {
       setLoading(false)
     }
@@ -190,20 +199,9 @@ export default function UserManagement() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gh-border">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight text-stone-900">
-              User Directory
-            </h1>
-            <span className="badge-role">Admin Only</span>
-          </div>
-          <p className="text-xs text-stone-500 mt-0.5">
-            Manage access and accounts for DevSupport and GeneralSupport members.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
+      {/* Header / Embedded Action Bar */}
+      {embedded ? (
+        <div className="flex items-center justify-end gap-2">
           <button
             onClick={fetchUsers}
             disabled={loading}
@@ -221,7 +219,40 @@ export default function UserManagement() {
             <span>Add {activeTab === 'DEV' ? 'Dev Engineer' : 'General Support'}</span>
           </button>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gh-border">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-semibold tracking-tight text-stone-900">
+                User Directory
+              </h1>
+              <span className="badge-role">Admin Only</span>
+            </div>
+            <p className="text-xs text-stone-500 mt-0.5">
+              Manage access and accounts for DevSupport and GeneralSupport members.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={fetchUsers}
+              disabled={loading}
+              className="btn-secondary"
+            >
+              <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+
+            <button
+              onClick={openAddModal}
+              className="btn-primary"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Add {activeTab === 'DEV' ? 'Dev Engineer' : 'General Support'}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Notifications */}
       {successMsg && (
@@ -231,6 +262,15 @@ export default function UserManagement() {
         </div>
       )}
 
+      {maintenance ? (
+        <MaintenanceNotice
+          service={maintenance.service || 'users'}
+          message={maintenance.message}
+          onRetry={fetchUsers}
+          retrying={loading}
+        />
+      ) : (
+        <>
       {error && (
         <div className="p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
           <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
@@ -545,6 +585,8 @@ export default function UserManagement() {
             </div>
           </div>
         )}
+        </>
+      )}
     </div>
   )
 }

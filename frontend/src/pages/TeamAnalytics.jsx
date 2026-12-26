@@ -27,6 +27,8 @@ import {
   FileSpreadsheet,
 } from 'lucide-react'
 import api from '../api/axios'
+import { parseMaintenanceError } from '../api/maintenance'
+import MaintenanceNotice from '../components/MaintenanceNotice'
 import ModulesAnalyticsView from '../components/analytics/ModulesAnalyticsView'
 
 // Greenhouse harmonious greens and complementary chart palette
@@ -50,6 +52,7 @@ export default function TeamAnalytics() {
   const [loading, setLoading] = useState(true)
   const [modulesAnalyticsLoading, setModulesAnalyticsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [maintenance, setMaintenance] = useState(null)
 
   const handleTabChange = (type) => {
     setAnalyticsType(type)
@@ -93,6 +96,7 @@ export default function TeamAnalytics() {
   const fetchAnalytics = async (from, to) => {
     setLoading(true)
     setError('')
+    setMaintenance(null)
     try {
       let url = '/analytics/sessions'
       const params = new URLSearchParams()
@@ -103,8 +107,13 @@ export default function TeamAnalytics() {
 
       const res = await api.get(url)
       setSessions(res.data || [])
-    } catch {
-      setError('Failed to fetch analytics data. Verify Admin authorization.')
+    } catch (err) {
+      const maint = parseMaintenanceError(err)
+      if (maint) {
+        setMaintenance(maint)
+      } else {
+        setError('Failed to fetch analytics data. Verify Admin authorization.')
+      }
     } finally {
       setLoading(false)
     }
@@ -285,6 +294,15 @@ export default function TeamAnalytics() {
       </div>
 
       <div className={analyticsType === 'sessions' ? 'animate-view-fade-in block space-y-6' : 'hidden'}>
+        {maintenance ? (
+          <MaintenanceNotice
+            service={maintenance.service || 'analytics'}
+            message={maintenance.message}
+            onRetry={() => fetchAnalytics(fromDate, toDate)}
+            retrying={loading}
+          />
+        ) : (
+          <>
         {error && (
           <div className="p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
             <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
@@ -573,6 +591,8 @@ export default function TeamAnalytics() {
           </div>
         </div>
       </div>
+          </>
+        )}
       </div>
     </div>
   )
