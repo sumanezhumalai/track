@@ -28,7 +28,8 @@ public class MaintenanceInterceptor implements HandlerInterceptor {
             new RouteRule("/api/users", "users"),
             new RouteRule("/api/sessions", "sessions"),
             new RouteRule("/api/kanban", "kanban"),
-            new RouteRule("/api/analytics", "analytics")
+            new RouteRule("/api/analytics", "analytics"),
+            new RouteRule("/api/tickets", "tickets")
     );
 
     private final MaintenanceService maintenanceService;

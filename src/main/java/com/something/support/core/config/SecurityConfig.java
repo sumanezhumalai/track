@@ -61,6 +61,16 @@ public class SecurityConfig {
                 // ── Kanban: dev actions (move, reorder, subtasks toggle) ─────
                 .requestMatchers("/api/kanban/**").authenticated()
 
+                // ── Ticketing: admin actions ─────────────────────────────────
+                .requestMatchers(HttpMethod.POST,   "/api/tickets/modules").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT,    "/api/tickets/modules/*").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/tickets/modules/*").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST,   "/api/tickets/*/reopen").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET,    "/api/tickets/attachments/reconcile").hasRole("ADMIN")
+
+                // ── Ticketing: authenticated (ownership enforced in service) ─
+                .requestMatchers("/api/tickets/**").authenticated()
+
                 // ── Maintenance controls ─────────────────────────────────────
                 .requestMatchers(HttpMethod.GET, "/api/maintenance").authenticated()
                 .requestMatchers("/api/admin/maintenance/**").hasRole("ADMIN")
