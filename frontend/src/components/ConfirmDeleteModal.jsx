@@ -1,5 +1,12 @@
 import React, { useState, useEffect } from 'react'
-import { AlertCircle, X, Loader2 } from 'lucide-react'
+import { AlertCircle, Loader2 } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 export default function ConfirmDeleteModal({
   isOpen,
@@ -32,34 +39,26 @@ export default function ConfirmDeleteModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-dropdown border border-gh-border relative">
-        {/* Header */}
-        <div className="flex items-start justify-between pb-3.5 border-b border-gh-border">
-          <div className="flex items-center gap-2.5">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !loading && onClose()}>
+      <DialogContent className="sm:max-w-md bg-white border-gh-border">
+        <DialogHeader className="pb-3.5 border-b border-gh-border">
+          <div className="flex items-center gap-2.5 pr-6">
             <div className="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0 border border-stone-200">
               <AlertCircle className="w-4 h-4 text-stone-600" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-stone-900 tracking-tight">
+              <DialogTitle className="text-base font-semibold text-stone-900 tracking-tight">
                 {title}
-              </h3>
-              <p className="text-[11px] text-stone-400 font-normal">
+              </DialogTitle>
+              <DialogDescription className="text-[11px] text-stone-400 font-normal mt-0.5">
                 Please confirm deletion
-              </p>
+              </DialogDescription>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            disabled={loading}
-            className="text-stone-400 hover:text-stone-700 p-1 rounded-md hover:bg-stone-100 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        </DialogHeader>
 
         {/* Body */}
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="text-xs text-stone-600 leading-relaxed">
             <p>
               {description || (
@@ -113,7 +112,7 @@ export default function ConfirmDeleteModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -57,7 +57,7 @@ export default function MaintenanceNotice({
     <div
       role="status"
       className={cn(
-        'bg-white border border-[#EADCC8] rounded-xl p-8 md:p-10 text-center space-y-4 shadow-xs',
+        'bg-white border border-[#EADCC8] rounded-lg p-8 md:p-10 text-center space-y-4 shadow-xs',
         className
       )}
     >

@@ -103,6 +103,11 @@
     @apply inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 tracking-wider uppercase border border-emerald-200/50;
   }
 
+  /* Neutral Metadata / Count / Chart Tag Badge */
+  .badge-meta {
+    @apply inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-stone-100 text-stone-600 tracking-wider uppercase border border-stone-200/80;
+  }
+
   /* Minimalist Sidebar Links */
   .sidebar-link {
     @apply flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium text-stone-600 transition-colors duration-150 hover:text-stone-900 hover:bg-stone-100/80;

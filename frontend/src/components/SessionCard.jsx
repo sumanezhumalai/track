@@ -1,21 +1,11 @@
 import React from 'react'
-import { Clock, Calendar, Edit3, Trash2, StopCircle, ArrowRight } from 'lucide-react'
+import { Clock, Edit3, Trash2, StopCircle } from 'lucide-react'
 import LiveTimer from './LiveTimer'
+import { getStoredUser } from '../lib/avatar'
+import { formatDateTime } from '../lib/taskUtils'
 
 export default function SessionCard({ session, onEdit, onEnd, onDelete, isAdmin }) {
   const isClosed = Boolean(session.endTime)
-
-  const formatDateTime = (dateStr) => {
-    if (!dateStr) return '-'
-    const d = new Date(dateStr)
-    return d.toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    })
-  }
 
   const calculateClosedDuration = (startStr, endStr) => {
     if (!startStr || !endStr) return '-'
@@ -30,13 +20,7 @@ export default function SessionCard({ session, onEdit, onEnd, onDelete, isAdmin 
     return `${seconds}s`
   }
 
-  const rawUser = localStorage.getItem('user')
-  let currentUsername = ''
-  if (rawUser) {
-    try {
-      currentUsername = JSON.parse(rawUser).name || ''
-    } catch {}
-  }
+  const currentUsername = getStoredUser().name || ''
   const isOwner =
     currentUsername &&
     session.devName &&

@@ -1,18 +1,40 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import api from '../api/axios'
+import { getStoredUser } from '../lib/avatar'
+
+let sessionValidatedOnce = false
 
 export default function ProtectedRoute({ children, roles }) {
   const location = useLocation()
   const rawUser = localStorage.getItem('user')
-  let user = null
+  const [user, setUser] = useState(() => (rawUser ? getStoredUser() : null))
 
-  if (rawUser) {
-    try {
-      user = JSON.parse(rawUser)
-    } catch {
-      localStorage.removeItem('user')
+  // Re-sync authoritative session identity from GET /api/auth/me on app boot
+  useEffect(() => {
+    if (!rawUser || sessionValidatedOnce) return
+    sessionValidatedOnce = true
+    let active = true
+    api
+      .get('/auth/me')
+      .then((res) => {
+        if (!active || !res.data?.name) return
+        const fresh = {
+          name: res.data.name,
+          role: res.data.role,
+          passwordOnboard: res.data.passwordOnboard,
+        }
+        localStorage.setItem('user', JSON.stringify(fresh))
+        setUser(getStoredUser())
+      })
+      .catch(() => {
+        // 401 is handled globally by axios interceptor
+        sessionValidatedOnce = false
+      })
+    return () => {
+      active = false
     }
-  }
+  }, [rawUser])
 
   // Not logged in -> redirect to login
   if (!user || !user.name) {

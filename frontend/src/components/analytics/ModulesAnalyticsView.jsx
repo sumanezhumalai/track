@@ -256,7 +256,7 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
     if (active && payload && payload.length) {
       const item = payload[0].payload
       return (
-        <div className="bg-white p-3 rounded-lg border border-gh-border shadow-elevated text-xs space-y-1">
+        <div className="bg-white p-3 rounded-lg border border-gh-border shadow-dropdown text-xs space-y-1">
           <div className="font-bold text-stone-900 border-b border-gh-border pb-1">
             {STATUS_LABELS[label] || label}
           </div>
@@ -274,7 +274,7 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
     if (active && payload && payload.length) {
       const item = payload[0].payload
       return (
-        <div className="bg-white p-3 rounded-lg border border-gh-border shadow-elevated text-xs space-y-1">
+        <div className="bg-white p-3 rounded-lg border border-gh-border shadow-dropdown text-xs space-y-1">
           <div className="font-bold text-stone-900 border-b border-gh-border pb-1">
             {item.devName}
           </div>
@@ -307,7 +307,7 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
           <button
             type="button"
             onClick={hasActiveFilters ? clearFilters : undefined}
-            className={`h-8 w-8 rounded-lg border flex items-center justify-center transition-all duration-150 shadow-2xs group ${
+            className={`h-8 w-8 rounded-lg border flex items-center justify-center transition-all duration-150 shadow-xs group ${
               hasActiveFilters
                 ? 'bg-rose-50/70 border-rose-200 text-rose-600 hover:bg-rose-100/80 hover:border-rose-300 hover:text-rose-700 cursor-pointer shadow-xs active:scale-95'
                 : 'bg-white border-gh-border text-stone-400 cursor-default'
@@ -361,7 +361,7 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
         </div>
 
         {/* Filter Card (5 Dropdowns Only) */}
-        <div className="bg-white border border-gh-border rounded-xl p-3.5 shadow-2xs">
+        <div className="bg-white border border-gh-border rounded-lg p-3.5 shadow-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
             <StyledSelect
               label="Project"
@@ -535,7 +535,7 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
                 Workflow Pipeline by Priority
               </h3>
             </div>
-            <span className="badge-role">Stacked</span>
+            <span className="badge-meta">Stacked</span>
           </div>
 
           <div className="h-64 w-full">
@@ -612,7 +612,7 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
                 Engineer Workload Distribution
               </h3>
             </div>
-            <span className="badge-role">Allocation</span>
+            <span className="badge-meta">Allocation</span>
           </div>
 
           <div className="h-64 w-full">
@@ -757,7 +757,7 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
         {/* Table View */}
         <div className="overflow-x-auto max-h-96 overflow-y-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#FAFAF9] sticky top-0 border-b border-gh-border text-[10px] text-stone-500 uppercase font-medium">
+            <thead className="bg-stone-50/70 sticky top-0 border-b border-gh-border text-[10px] font-semibold tracking-wider text-stone-500 uppercase">
               <tr>
                 <th className="py-2.5 px-3">Module</th>
                 <th className="py-2.5 px-3">Project / Version</th>
@@ -878,7 +878,7 @@ const ModulesAnalyticsView = forwardRef(function ModulesAnalyticsView({ onLoadin
                         <div className="flex items-center gap-1.5">
                           <span>{m.dueDate}</span>
                           {m.isOverdue && (
-                            <span className="text-[9px] font-bold text-red-700 bg-red-100 px-1 py-0.2 rounded">
+                            <span className="text-[9px] font-bold text-red-700 bg-red-100 px-1 py-0.5 rounded">
                               Overdue
                             </span>
                           )}

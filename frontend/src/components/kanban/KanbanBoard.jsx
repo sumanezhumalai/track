@@ -14,7 +14,7 @@ import TaskDetailSheet from '@/components/kanban/TaskDetailSheet'
 import KanbanHeader from '@/components/kanban/KanbanHeader'
 import NewModuleForm from '@/components/kanban/NewModuleForm'
 import { cn } from '@/lib/utils'
-import { getPriorityStyles, calculateProgress } from '@/lib/taskUtils'
+import { getPriorityStyles, calculateProgress, formatShortDate } from '@/lib/taskUtils'
 import { CalendarClockIcon, Loader2Icon, AlertCircleIcon, ListTodo } from 'lucide-react'
 import api from '@/api/axios'
 import { parseMaintenanceError } from '@/api/maintenance'
@@ -156,7 +156,7 @@ function TaskCard({ task, isOverlay, onTaskClick, isHighlighted, ...props }) {
             <div className='flex min-w-0 items-center gap-1.5'>
               <div className='flex -space-x-1 shrink-0'>
                 {assignees.slice(0, 3).map(assignee => (
-                  <Avatar key={assignee.id || assignee.name} className='size-5.5 ring-1.5 ring-white shadow-2xs' title={assignee.name}>
+                  <Avatar key={assignee.id || assignee.name} className='h-5 w-5 ring-2 ring-white shadow-xs' title={assignee.name}>
                     <AvatarImage src={assignee.avatar} alt={assignee.name} />
                     <AvatarFallback className={cn('text-[9px] font-semibold tracking-tighter', getAvatarColorClass(assignee.name))}>
                       {assignee.initials || getAvatarInitials(assignee.name)}
@@ -174,7 +174,7 @@ function TaskCard({ task, isOverlay, onTaskClick, isHighlighted, ...props }) {
           {task.dueDate && (
             <time className='text-muted-foreground flex shrink-0 items-center gap-1 text-[11px] whitespace-nowrap tabular-nums ml-auto'>
               <CalendarClockIcon className='size-3 opacity-70' />
-              {new Date(task.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              {formatShortDate(task.dueDate)}
             </time>
           )}
         </div>
@@ -193,7 +193,7 @@ function TaskCard({ task, isOverlay, onTaskClick, isHighlighted, ...props }) {
 function TaskColumn({ value, column, tasks, isOverlay, onTaskClick, highlightedTaskId, isFiltered, ...props }) {
   return (
     <KanbanColumn value={value} className='flex-1 min-w-[260px] max-w-[420px]' {...props}>
-      <div className='bg-muted/40 flex flex-col rounded-xl border p-2.5 shadow-2xs flex-1'>
+      <div className='bg-muted/40 flex flex-col rounded-xl border p-2.5 shadow-xs flex-1'>
         <div className={cn('mb-2 rounded-lg bg-gradient-to-r p-3', column.accent)}>
           <div className='flex items-start justify-between gap-2'>
             <div className='space-y-1 min-w-0'>
@@ -635,6 +635,19 @@ export default function KanbanBoard({
     }
   }
 
+  const handleRemoveMember = async (member) => {
+    try {
+      const devName = member.devName || member.name
+      if (!devName) return
+      await api.delete(`/kanban/projects/${projectId}/members/${encodeURIComponent(devName)}`)
+      setProjectMembers(prev => prev.filter(m => (m.devName || m.name) !== devName))
+      setSelectedMemberDevNames(prev => prev.filter(n => n !== devName))
+      syncBoardSilently()
+    } catch (err) {
+      console.error('Failed to remove member:', err)
+    }
+  }
+
   // ── Loading state ────────────────────────────────────────────────
   if (loading) {
     return (
@@ -691,6 +704,7 @@ export default function KanbanBoard({
         members={projectMembers}
         users={allUsers.length > 0 ? allUsers : projectMembers}
         onAddMember={handleAddMember}
+        onRemoveMember={handleRemoveMember}
         onNewModule={() => setIsNewModuleOpen(true)}
         onRefresh={handleRefresh}
         isRefreshing={isRefreshing}

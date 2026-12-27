@@ -6,11 +6,11 @@ import {
   Trash2,
   Search,
   RefreshCw,
+  Loader2,
   Shield,
   Terminal,
   CheckCircle2,
   AlertCircle,
-  X,
   Lock,
   Building2,
   UserCheck,
@@ -19,7 +19,16 @@ import {
 import api from '../api/axios'
 import { parseMaintenanceError } from '../api/maintenance'
 import MaintenanceNotice from '../components/MaintenanceNotice'
-import { getAvatarInitials } from '../lib/avatar'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { getAvatarInitials, getAvatarColorClass } from '../lib/avatar'
+import { formatDate } from '../lib/taskUtils'
 
 export default function UserManagement({ embedded = false }) {
   const [activeTab, setActiveTab] = useState('DEV') // 'DEV' | 'AE'
@@ -36,6 +45,8 @@ export default function UserManagement({ embedded = false }) {
   const [isEditing, setIsEditing] = useState(false)
   const [selectedUser, setSelectedUser] = useState(null)
   const [modalLoading, setModalLoading] = useState(false)
+  const [modalError, setModalError] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState(null)
 
   // Form Fields
   const [formName, setFormName] = useState('')
@@ -79,6 +90,7 @@ export default function UserManagement({ embedded = false }) {
     setFormPassword('')
     setSelectedUser(null)
     setIsEditing(false)
+    setModalError('')
   }
 
   const openAddModal = () => {
@@ -105,13 +117,14 @@ export default function UserManagement({ embedded = false }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setModalError('')
     if (!formName.trim() || !formRole.trim()) {
-      alert('Name and Role are required.')
+      setModalError('Name and Role are required.')
       return
     }
 
     if (activeTab === 'DEV' && !isEditing && !formPassword) {
-      alert('Please assign an initial temporary password for the new DevSupport member.')
+      setModalError('Please assign an initial temporary password for the new DevSupport member.')
       return
     }
 
@@ -156,29 +169,35 @@ export default function UserManagement({ embedded = false }) {
       setTimeout(() => setSuccessMsg(''), 4000)
       fetchUsers()
     } catch (err) {
-      const msg = err.response?.data?.message || 'Operation failed. Please verify input data.'
-      alert(msg)
+      setModalError(err.response?.data?.message || 'Operation failed. Please verify input data.')
     } finally {
       setModalLoading(false)
     }
   }
 
-  const handleDelete = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to permanently delete member "${name}"?`)) {
-      return
-    }
+  const handleDelete = (id, name) => {
+    setDeleteTarget({ id, name })
+  }
 
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    setModalLoading(true)
+    setError('')
     try {
       if (activeTab === 'DEV') {
-        await api.delete(`/users/dev/${id}`)
+        await api.delete(`/users/dev/${deleteTarget.id}`)
       } else {
-        await api.delete(`/users/ae/${id}`)
+        await api.delete(`/users/ae/${deleteTarget.id}`)
       }
-      setSuccessMsg(`Deleted member "${name}".`)
+      setSuccessMsg(`Deleted member "${deleteTarget.name}".`)
+      setDeleteTarget(null)
       setTimeout(() => setSuccessMsg(''), 4000)
       fetchUsers()
-    } catch {
-      alert('Failed to delete member.')
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Failed to delete member.')
+      setDeleteTarget(null)
+    } finally {
+      setModalLoading(false)
     }
   }
 
@@ -280,33 +299,31 @@ export default function UserManagement({ embedded = false }) {
 
       {/* Integrated Tabs & Search Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 bg-stone-100/70 p-0.5 rounded-md border border-stone-200/50 self-start sm:self-auto">
+        <div className="segmented-control self-start sm:self-auto">
           <button
+            type="button"
             onClick={() => setActiveTab('DEV')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
-              activeTab === 'DEV'
-                ? 'bg-white text-stone-900 font-semibold shadow-sm'
-                : 'text-stone-500 hover:text-stone-900'
+            className={`inline-flex items-center gap-1.5 ${
+              activeTab === 'DEV' ? 'segmented-tab-active' : 'segmented-tab'
             }`}
           >
             <Terminal className="w-3 h-3 opacity-70" />
             <span>Dev Support</span>
-            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-stone-100 text-stone-600 font-normal">
+            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-stone-100 text-stone-600 font-normal">
               {devUsers.length}
             </span>
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('AE')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
-              activeTab === 'AE'
-                ? 'bg-white text-stone-900 font-semibold shadow-sm'
-                : 'text-stone-500 hover:text-stone-900'
+            className={`inline-flex items-center gap-1.5 ${
+              activeTab === 'AE' ? 'segmented-tab-active' : 'segmented-tab'
             }`}
           >
             <Users className="w-3 h-3 opacity-70" />
             <span>General Support (AE)</span>
-            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-stone-100 text-stone-600 font-normal">
+            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-stone-100 text-stone-600 font-normal">
               {aeUsers.length}
             </span>
           </button>
@@ -328,7 +345,7 @@ export default function UserManagement({ embedded = false }) {
       <div className="bg-white border border-gh-border rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#FAFAF9] border-b border-gh-border text-[11px] font-medium uppercase tracking-wider text-stone-500">
+            <thead className="bg-stone-50/70 border-b border-gh-border text-[10px] font-semibold uppercase tracking-wider text-stone-500">
                 <tr>
                   <th className="py-3.5 px-6">Member</th>
                   <th className="py-3.5 px-6">Role & Team</th>
@@ -341,8 +358,8 @@ export default function UserManagement({ embedded = false }) {
               <tbody className="divide-y divide-gh-border">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-gh-muted">
-                      <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-gh-green" />
+                    <td colSpan={6} className="py-12 text-center text-stone-500">
+                      <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-gh-green" />
                       Loading team members...
                     </td>
                   </tr>
@@ -363,11 +380,7 @@ export default function UserManagement({ embedded = false }) {
                         <td className="py-4 px-6">
                           <div className="flex items-center gap-3">
                             <div
-                              className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs ${
-                                activeTab === 'DEV'
-                                  ? 'bg-gh-greenLight text-gh-greenDark'
-                                  : 'bg-emerald-100/70 text-emerald-800'
-                              }`}
+                              className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-[11px] border shrink-0 ${getAvatarColorClass(name)}`}
                             >
                               {getAvatarInitials(name)}
                             </div>
@@ -415,13 +428,7 @@ export default function UserManagement({ embedded = false }) {
                         )}
 
                         <td className="py-4 px-6 text-xs text-gh-muted">
-                          {user.createdAt
-                            ? new Date(user.createdAt).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })
-                            : 'System'}
+                          {formatDate(user.createdAt, 'System')}
                           <div className="text-[11px] text-gh-lightMuted mt-0.5">
                             by {user.createdBy || 'Admin'}
                           </div>
@@ -455,30 +462,29 @@ export default function UserManagement({ embedded = false }) {
         </div>
 
         {/* Add/Edit Modal */}
-        {showModal && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-modal border border-gh-border">
-              <div className="flex items-center justify-between pb-4 border-b border-gh-border mb-5">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-gh-greenLight text-gh-greenDark">
-                    <UserPlus className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-gh-text">
-                      {isEditing ? 'Edit' : 'Add'} {activeTab === 'DEV' ? 'DevSupport Member' : 'GeneralSupport (AE)'}
-                    </h3>
-                    <p className="text-xs text-gh-muted">Configure member account and permissions</p>
-                  </div>
+        <Dialog open={showModal} onOpenChange={(o) => !o && !modalLoading && setShowModal(false)}>
+          <DialogContent className="sm:max-w-lg bg-white border-gh-border">
+            <DialogHeader className="pb-3.5 border-b border-gh-border">
+              <div className="flex items-center gap-2.5 pr-6">
+                <div className="p-2 rounded-lg bg-gh-greenLight text-gh-greenDark">
+                  <UserPlus className="w-4 h-4" />
                 </div>
-                <button
-                  onClick={() => setShowModal(false)}
-                  className="text-gh-muted hover:text-gh-text p-1.5 rounded-lg hover:bg-gh-neutral"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div>
+                  <DialogTitle className="text-base font-semibold text-stone-900">
+                    {isEditing ? 'Edit' : 'Add'} {activeTab === 'DEV' ? 'DevSupport Member' : 'GeneralSupport (AE)'}
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-stone-500 mt-0.5">Configure member account and permissions</DialogDescription>
+                </div>
               </div>
+            </DialogHeader>
 
               <form onSubmit={handleSubmit} className="space-y-4">
+                {modalError && (
+                  <div className="p-2.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+                    <span>{modalError}</span>
+                  </div>
+                )}
                 <div>
                   <label className="label">
                     Full Name / Handle <span className="text-red-500">*</span>
@@ -582,9 +588,26 @@ export default function UserManagement({ embedded = false }) {
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
+          </DialogContent>
+        </Dialog>
+        <Dialog open={Boolean(deleteTarget)} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+          <DialogContent className="sm:max-w-md bg-white border-gh-border">
+            <DialogHeader>
+              <DialogTitle className="text-base text-stone-900">Delete "{deleteTarget?.name}"?</DialogTitle>
+              <DialogDescription className="text-xs text-stone-500">
+                This will permanently remove this member account from {activeTab === 'DEV' ? 'Dev Support' : 'General Support (AE)'}.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2 pt-2">
+              <button type="button" onClick={() => setDeleteTarget(null)} className="btn-secondary" disabled={modalLoading}>
+                Cancel
+              </button>
+              <button type="button" onClick={confirmDelete} className="btn-danger" disabled={modalLoading}>
+                {modalLoading ? 'Deleting...' : 'Delete Member'}
+              </button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
         </>
       )}
     </div>

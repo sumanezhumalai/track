@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   BarChart,
   Bar,
@@ -35,16 +35,14 @@ export default function Dashboard() {
   const [modulesLoading, setModulesLoading] = useState(false)
   const [error, setError] = useState('')
   const [maintenance, setMaintenance] = useState(null)
-  const [activeDomain, setActiveDomain] = useState(() => {
-    return localStorage.getItem('egs_dashboard_active_tab') || 'modules'
-  })
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeDomain = searchParams.get('tab') === 'sessions' ? 'sessions' : 'modules'
 
   const user = getStoredUser()
   const isAdmin = user.isAdmin
 
   const handleDomainChange = (domain) => {
-    setActiveDomain(domain)
-    localStorage.setItem('egs_dashboard_active_tab', domain)
+    setSearchParams(domain === 'modules' ? {} : { tab: domain }, { replace: true })
   }
 
   const fetchSessions = async () => {
@@ -264,7 +262,7 @@ export default function Dashboard() {
               </h2>
               <p className="text-[11px] text-stone-400 mt-0.5">Sessions initiated over the past week</p>
             </div>
-            <span className="badge-role">Volume</span>
+            <span className="badge-meta">Volume</span>
           </div>
 
           <div className="h-60 w-full">

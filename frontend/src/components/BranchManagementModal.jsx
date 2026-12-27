@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import {
   GitBranch,
   GitFork,
-  X,
   CheckCircle2,
   Edit2,
   Trash2,
@@ -13,6 +12,14 @@ import {
   User,
   Check,
 } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { formatDate } from '@/lib/taskUtils'
 import api from '../api/axios'
 import ConfirmDeleteModal from './ConfirmDeleteModal'
 
@@ -123,35 +130,29 @@ export default function BranchManagementModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-        <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-dropdown border border-gh-border overflow-hidden">
+      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="sm:max-w-2xl max-h-[88vh] p-0 gap-0 flex flex-col bg-white border-gh-border overflow-hidden">
           {/* Header */}
-          <div className="p-5 border-b border-gh-border flex items-center justify-between shrink-0 bg-stone-50/50">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gh-greenLight text-gh-greenDark flex items-center justify-center shrink-0 border border-emerald-200/60 shadow-sm">
+          <DialogHeader className="p-5 border-b border-gh-border shrink-0 bg-stone-50/50">
+            <div className="flex items-center gap-3 pr-6">
+              <div className="w-10 h-10 rounded-lg bg-gh-greenLight text-gh-greenDark flex items-center justify-center shrink-0 border border-emerald-200/60 shadow-xs">
                 <GitBranch className="w-5 h-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-semibold text-stone-900 tracking-tight">
+                  <DialogTitle className="text-base font-semibold text-stone-900 tracking-tight">
                     {project.projectName}
-                  </h3>
-                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-200">
+                  </DialogTitle>
+                  <span className="badge-meta font-mono normal-case">
                     {sortedVersions.length} {sortedVersions.length === 1 ? 'branch' : 'branches'}
                   </span>
                 </div>
-                <p className="text-xs text-stone-500 font-normal mt-0.5">
+                <DialogDescription className="text-xs text-stone-500 font-normal mt-0.5">
                   Version branches, release milestones, and active boards
-                </p>
+                </DialogDescription>
               </div>
             </div>
-            <button
-              onClick={onClose}
-              className="text-stone-400 hover:text-stone-700 p-1.5 rounded-lg hover:bg-stone-100 transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          </DialogHeader>
 
           {error && (
             <div className="mx-5 mt-4 p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
@@ -273,13 +274,7 @@ export default function BranchManagementModal({
                               <span>•</span>
                               <span className="flex items-center gap-1">
                                 <Calendar className="w-3 h-3" />
-                                {v.createdAt
-                                  ? new Date(v.createdAt).toLocaleDateString('en-US', {
-                                      month: 'short',
-                                      day: 'numeric',
-                                      year: 'numeric',
-                                    })
-                                  : 'Recently'}
+                                {formatDate(v.createdAt, 'Recently')}
                               </span>
                             </div>
                           </div>
@@ -320,7 +315,7 @@ export default function BranchManagementModal({
             {/* 2. Incremental Branch Creator (Admin only) */}
             {isAdmin && (
               <div className="pt-4 border-t border-gh-border">
-                <div className="p-4 rounded-xl bg-stone-50 border border-stone-200/80">
+                <div className="p-4 rounded-lg bg-stone-50 border border-stone-200/80">
                   <div className="flex items-center gap-2 mb-3">
                     <div className="p-1 rounded bg-emerald-100 text-emerald-800">
                       <GitFork className="w-3.5 h-3.5" />
@@ -390,8 +385,8 @@ export default function BranchManagementModal({
               </div>
             )}
           </div>
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Confirmation Modal for Version Deletion */}
       <ConfirmDeleteModal

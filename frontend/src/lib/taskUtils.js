@@ -32,6 +32,57 @@ export function formatDate(dateInput, fallback = '') {
 }
 
 /**
+ * Formats a Date or ISO date string as short month & day: "Oct 26"
+ */
+export function formatShortDate(dateInput, fallback = '') {
+  if (!dateInput) return fallback
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput)
+  if (isNaN(d.getTime())) return fallback
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+/**
+ * Formats a Date or ISO date string as month & year: "Oct 2026"
+ */
+export function formatMonthYear(dateInput, fallback = '') {
+  if (!dateInput) return fallback
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput)
+  if (isNaN(d.getTime())) return fallback
+  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+}
+
+/**
+ * Formats a Date or ISO timestamp: "Oct 26, 2026, 2:15 PM"
+ */
+export function formatDateTime(dateInput, fallback = '—') {
+  if (!dateInput) return fallback
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput)
+  if (isNaN(d.getTime())) return fallback
+  return d.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+/**
+ * Formats a Date or ISO timestamp without year: "Oct 26, 2:15 PM"
+ */
+export function formatShortDateTime(dateInput, fallback = '—') {
+  if (!dateInput) return fallback
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput)
+  if (isNaN(d.getTime())) return fallback
+  return d.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+/**
  * Converts a Date or date string to local "YYYY-MM-DD" format for backend APIs.
  */
 export function toDateString(dateInput) {

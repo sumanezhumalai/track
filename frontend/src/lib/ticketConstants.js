@@ -147,18 +147,7 @@ export function formatRelativeTime(isoInput) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-export function formatDateTime(isoInput) {
-  if (!isoInput) return '—'
-  const date = new Date(isoInput)
-  if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
+export { formatDateTime } from './taskUtils'
 
 export function formatDueDate(isoDate) {
   if (!isoDate) return 'No due date'

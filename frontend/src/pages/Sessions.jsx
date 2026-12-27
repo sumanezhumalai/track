@@ -3,14 +3,22 @@ import {
   Plus,
   Search,
   RefreshCw,
+  Loader2,
   StopCircle,
-  X,
   AlertCircle,
   CheckCircle2,
   ChevronDown,
 } from 'lucide-react'
 import SessionCard from '../components/SessionCard'
 import MaintenanceNotice from '../components/MaintenanceNotice'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import api from '../api/axios'
 import { parseMaintenanceError } from '../api/maintenance'
 import { getStoredUser } from '../lib/avatar'
@@ -31,7 +39,9 @@ export default function Sessions() {
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showEndModal, setShowEndModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
+  const [deleteTargetId, setDeleteTargetId] = useState(null)
   const [selectedSession, setSelectedSession] = useState(null)
+  const [modalError, setModalError] = useState('')
 
   // Form states
   const [formDevName, setFormDevName] = useState('')
@@ -94,8 +104,9 @@ export default function Sessions() {
   // Create session
   const handleCreate = async (e) => {
     e.preventDefault()
+    setModalError('')
     if (!formDevName.trim() || !formAeName.trim()) {
-      alert('Please fill in both Dev Support and General Support names.')
+      setModalError('Please fill in both Dev Support and General Support names.')
       return
     }
 
@@ -114,7 +125,7 @@ export default function Sessions() {
       setTimeout(() => setSuccessMsg(''), 4000)
       fetchSessions()
     } catch (err) {
-      alert('Failed to start session. Check your permissions.')
+      setModalError(err?.response?.data?.message || 'Failed to start session. Check your permissions.')
     } finally {
       setModalLoading(false)
     }
@@ -124,6 +135,7 @@ export default function Sessions() {
   const handleEndSubmit = async (e) => {
     e.preventDefault()
     if (!selectedSession) return
+    setModalError('')
 
     setModalLoading(true)
     try {
@@ -137,7 +149,7 @@ export default function Sessions() {
       setTimeout(() => setSuccessMsg(''), 4000)
       fetchSessions()
     } catch (err) {
-      alert('Failed to end session.')
+      setModalError(err?.response?.data?.message || 'Failed to end session.')
     } finally {
       setModalLoading(false)
     }
@@ -147,6 +159,7 @@ export default function Sessions() {
   const handleEditSubmit = async (e) => {
     e.preventDefault()
     if (!selectedSession) return
+    setModalError('')
 
     setModalLoading(true)
     try {
@@ -164,24 +177,32 @@ export default function Sessions() {
       setTimeout(() => setSuccessMsg(''), 4000)
       fetchSessions()
     } catch (err) {
-      alert('Failed to update session.')
+      setModalError(err?.response?.data?.message || 'Failed to update session.')
     } finally {
       setModalLoading(false)
     }
   }
 
   // Delete session
-  const handleDelete = async (id) => {
-    if (!window.confirm(`Are you sure you want to permanently delete session #${id}?`)) {
-      return
-    }
+  const handleDelete = (id) => {
+    setDeleteTargetId(id)
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTargetId) return
+    setModalLoading(true)
+    setError('')
     try {
-      await api.delete(`/sessions/${id}`)
-      setSuccessMsg(`Session #${id} deleted.`)
+      await api.delete(`/sessions/${deleteTargetId}`)
+      setSuccessMsg(`Session #${deleteTargetId} deleted.`)
+      setDeleteTargetId(null)
       setTimeout(() => setSuccessMsg(''), 4000)
       fetchSessions()
-    } catch {
-      alert('Failed to delete session.')
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Failed to delete session.')
+      setDeleteTargetId(null)
+    } finally {
+      setModalLoading(false)
     }
   }
 
@@ -223,7 +244,7 @@ export default function Sessions() {
             <h1 className="text-xl font-semibold tracking-tight text-stone-900">
               Support Sessions
             </h1>
-            <span className="badge-role">{sessions.length} total</span>
+            <span className="badge-meta normal-case">{sessions.length} total</span>
           </div>
           <p className="text-xs text-stone-500 mt-0.5">
             Active live stopwatches and logged collaboration sessions.
@@ -296,34 +317,25 @@ export default function Sessions() {
           />
         </div>
 
-        <div className="flex items-center gap-1 bg-stone-100/70 p-0.5 rounded-md border border-stone-200/50 self-start sm:self-auto">
+        <div className="segmented-control self-start sm:self-auto">
           <button
+            type="button"
             onClick={() => setStatusFilter('ALL')}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-              statusFilter === 'ALL'
-                ? 'bg-white text-stone-900 shadow-sm'
-                : 'text-stone-500 hover:text-stone-900'
-            }`}
+            className={statusFilter === 'ALL' ? 'segmented-tab-active' : 'segmented-tab'}
           >
             All
           </button>
           <button
+            type="button"
             onClick={() => setStatusFilter('ACTIVE')}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-              statusFilter === 'ACTIVE'
-                ? 'bg-white text-emerald-800 font-semibold shadow-sm'
-                : 'text-stone-500 hover:text-stone-900'
-            }`}
+            className={statusFilter === 'ACTIVE' ? 'segmented-tab-active text-emerald-800' : 'segmented-tab'}
           >
             Active
           </button>
           <button
+            type="button"
             onClick={() => setStatusFilter('CLOSED')}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-              statusFilter === 'CLOSED'
-                ? 'bg-white text-stone-900 shadow-sm'
-                : 'text-stone-500 hover:text-stone-900'
-            }`}
+            className={statusFilter === 'CLOSED' ? 'segmented-tab-active' : 'segmented-tab'}
           >
             Closed
           </button>
@@ -332,9 +344,9 @@ export default function Sessions() {
 
         {/* Sessions Grid */}
         {loading ? (
-          <div className="py-20 text-center text-gh-muted">
-            <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3 text-gh-green" />
-            <p className="text-sm font-medium">Loading session telemetry...</p>
+          <div className="py-20 text-center text-stone-500">
+            <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2.5 text-gh-green" />
+            <p className="text-xs font-medium">Loading session telemetry...</p>
           </div>
         ) : filteredSessions.length === 0 ? (
           <div className="py-16 text-center text-stone-400">
@@ -361,28 +373,27 @@ export default function Sessions() {
         )}
 
         {/* Create Session Modal */}
-        {showCreateModal && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-modal border border-gh-border">
-              <div className="flex items-center justify-between pb-4 border-b border-gh-border mb-5">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-gh-greenLight text-gh-greenDark">
-                    <Plus className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-gh-text">Start Support Session</h3>
-                    <p className="text-xs text-gh-muted">Initializes a live stopwatch on creation</p>
-                  </div>
+        <Dialog open={showCreateModal} onOpenChange={(o) => !o && !modalLoading && setShowCreateModal(false)}>
+          <DialogContent className="sm:max-w-lg bg-white border-gh-border">
+            <DialogHeader className="pb-3.5 border-b border-gh-border">
+              <div className="flex items-center gap-2.5 pr-6">
+                <div className="p-2 rounded-lg bg-gh-greenLight text-gh-greenDark">
+                  <Plus className="w-4 h-4" />
                 </div>
-                <button
-                  onClick={() => setShowCreateModal(false)}
-                  className="text-gh-muted hover:text-gh-text p-1.5 rounded-lg hover:bg-gh-neutral"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div>
+                  <DialogTitle className="text-base font-semibold text-stone-900">Start Support Session</DialogTitle>
+                  <DialogDescription className="text-xs text-stone-500 mt-0.5">Initializes a live stopwatch on creation</DialogDescription>
+                </div>
               </div>
+            </DialogHeader>
 
               <form onSubmit={handleCreate} className="space-y-4">
+                {modalError && (
+                  <div className="p-2.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+                    <span>{modalError}</span>
+                  </div>
+                )}
                 <div>
                   <label className="label">DevSupport Engineer</label>
                   <input
@@ -484,35 +495,33 @@ export default function Sessions() {
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
+          </DialogContent>
+        </Dialog>
 
         {/* End Session Modal */}
-        {showEndModal && selectedSession && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-modal border border-gh-border">
-              <div className="flex items-center justify-between pb-4 border-b border-gh-border mb-5">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-amber-100 text-amber-700">
-                    <StopCircle className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-gh-text">End Active Session</h3>
-                    <p className="text-xs text-gh-muted">
-                      Session #{selectedSession.sessionId} ({selectedSession.devName} ↔ {selectedSession.aeName})
-                    </p>
-                  </div>
+        <Dialog open={showEndModal && Boolean(selectedSession)} onOpenChange={(o) => !o && !modalLoading && setShowEndModal(false)}>
+          <DialogContent className="sm:max-w-lg bg-white border-gh-border">
+            <DialogHeader className="pb-3.5 border-b border-gh-border">
+              <div className="flex items-center gap-2.5 pr-6">
+                <div className="p-2 rounded-lg bg-amber-100 text-amber-700">
+                  <StopCircle className="w-4 h-4" />
                 </div>
-                <button
-                  onClick={() => setShowEndModal(false)}
-                  className="text-gh-muted hover:text-gh-text p-1.5 rounded-lg hover:bg-gh-neutral"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div>
+                  <DialogTitle className="text-base font-semibold text-stone-900">End Active Session</DialogTitle>
+                  <DialogDescription className="text-xs text-stone-500 mt-0.5">
+                    {selectedSession ? `Session #${selectedSession.sessionId} (${selectedSession.devName} ↔ ${selectedSession.aeName})` : ''}
+                  </DialogDescription>
+                </div>
               </div>
+            </DialogHeader>
 
               <form onSubmit={handleEndSubmit} className="space-y-4">
+                {modalError && (
+                  <div className="p-2.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+                    <span>{modalError}</span>
+                  </div>
+                )}
                 <div>
                   <label className="label">
                     Resolution Reason / Summary <span className="text-red-500">*</span>
@@ -548,25 +557,28 @@ export default function Sessions() {
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
+          </DialogContent>
+        </Dialog>
 
         {/* Edit Session Modal */}
-        {showEditModal && selectedSession && (
-          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-modal border border-gh-border">
-              <div className="flex items-center justify-between pb-4 border-b border-gh-border mb-5">
-                <h3 className="text-lg font-bold text-gh-text">Edit Session #{selectedSession.sessionId}</h3>
-                <button
-                  onClick={() => setShowEditModal(false)}
-                  className="text-gh-muted hover:text-gh-text p-1.5 rounded-lg hover:bg-gh-neutral"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+        <Dialog open={showEditModal && Boolean(selectedSession)} onOpenChange={(o) => !o && !modalLoading && setShowEditModal(false)}>
+          <DialogContent className="sm:max-w-lg bg-white border-gh-border">
+            <DialogHeader className="pb-3.5 border-b border-gh-border">
+              <DialogTitle className="text-base font-semibold text-stone-900 pr-6">
+                Edit Session #{selectedSession?.sessionId}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-stone-500 mt-0.5">
+                Update assigned engineers or session notes.
+              </DialogDescription>
+            </DialogHeader>
 
               <form onSubmit={handleEditSubmit} className="space-y-4">
+                {modalError && (
+                  <div className="p-2.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+                    <span>{modalError}</span>
+                  </div>
+                )}
                 <div>
                   <label className="label">DevSupport Engineer</label>
                   <input
@@ -649,9 +661,26 @@ export default function Sessions() {
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
+          </DialogContent>
+        </Dialog>
+        <Dialog open={Boolean(deleteTargetId)} onOpenChange={(o) => !o && setDeleteTargetId(null)}>
+          <DialogContent className="sm:max-w-md bg-white border-gh-border">
+            <DialogHeader>
+              <DialogTitle className="text-base text-stone-900">Delete Session #{deleteTargetId}?</DialogTitle>
+              <DialogDescription className="text-xs text-stone-500">
+                This will permanently remove session #{deleteTargetId} from support telemetry.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2 pt-2">
+              <button type="button" onClick={() => setDeleteTargetId(null)} className="btn-secondary" disabled={modalLoading}>
+                Cancel
+              </button>
+              <button type="button" onClick={confirmDelete} className="btn-danger" disabled={modalLoading}>
+                {modalLoading ? 'Deleting...' : 'Delete Session'}
+              </button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
         </>
       )}
     </div>

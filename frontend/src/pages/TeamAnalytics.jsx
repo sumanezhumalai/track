@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   BarChart,
   Bar,
@@ -26,6 +27,7 @@ import {
   AlertCircle,
   FileSpreadsheet,
 } from 'lucide-react'
+import { formatShortDateTime } from '../lib/taskUtils'
 import api from '../api/axios'
 import { parseMaintenanceError } from '../api/maintenance'
 import MaintenanceNotice from '../components/MaintenanceNotice'
@@ -45,9 +47,8 @@ const GREEN_PALETTE = [
 
 export default function TeamAnalytics() {
   const modulesAnalyticsRef = useRef(null)
-  const [analyticsType, setAnalyticsType] = useState(() => {
-    return localStorage.getItem('egs_analytics_active_tab') || 'modules'
-  })
+  const [searchParams, setSearchParams] = useSearchParams()
+  const analyticsType = searchParams.get('tab') === 'sessions' ? 'sessions' : 'modules'
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
   const [modulesAnalyticsLoading, setModulesAnalyticsLoading] = useState(false)
@@ -55,8 +56,7 @@ export default function TeamAnalytics() {
   const [maintenance, setMaintenance] = useState(null)
 
   const handleTabChange = (type) => {
-    setAnalyticsType(type)
-    localStorage.setItem('egs_analytics_active_tab', type)
+    setSearchParams(type === 'modules' ? {} : { tab: type }, { replace: true })
   }
 
   // Date filters
@@ -227,7 +227,7 @@ export default function TeamAnalytics() {
     if (active && payload && payload.length) {
       const data = payload[0].payload
       return (
-        <div className="bg-white p-3 rounded-lg border border-gh-border shadow-elevated text-xs">
+        <div className="bg-white p-3 rounded-lg border border-gh-border shadow-dropdown text-xs">
           <div className="font-bold text-gh-text text-sm mb-1">{data.dev}</div>
           <div className="text-emerald-700 font-semibold">Sessions Handled: {data.count}</div>
           <div className="text-gh-muted mt-0.5">Total Support Time: {Math.round(data.totalMinutes / 60)}h {data.totalMinutes % 60}m</div>
@@ -415,7 +415,7 @@ export default function TeamAnalytics() {
               <BarChart2 className="w-3.5 h-3.5 text-gh-green" />
               <h3 className="font-semibold text-xs text-stone-900 uppercase tracking-wider">Sessions per DevSupport</h3>
             </div>
-            <span className="badge-role">Allocation</span>
+            <span className="badge-meta">Allocation</span>
           </div>
 
           <div className="h-64 w-full">
@@ -452,7 +452,7 @@ export default function TeamAnalytics() {
               <TrendingUp className="w-3.5 h-3.5 text-emerald-700" />
               <h3 className="font-semibold text-xs text-stone-900 uppercase tracking-wider">Daily Escalation Trend</h3>
             </div>
-            <span className="badge-role">Trend</span>
+            <span className="badge-meta">Trend</span>
           </div>
 
           <div className="h-64 w-full">
@@ -500,7 +500,7 @@ export default function TeamAnalytics() {
               <PieIcon className="w-3.5 h-3.5 text-emerald-700" />
               <h3 className="font-semibold text-xs text-stone-900 uppercase tracking-wider">AE Requests</h3>
             </div>
-            <span className="badge-role">Share</span>
+            <span className="badge-meta">Share</span>
           </div>
 
           <div className="h-60 w-full">
@@ -553,7 +553,7 @@ export default function TeamAnalytics() {
 
           <div className="overflow-x-auto max-h-72 overflow-y-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#FAFAF9] sticky top-0 border-b border-gh-border text-[11px] text-stone-500 uppercase font-medium">
+              <thead className="bg-stone-50/70 sticky top-0 border-b border-gh-border text-[10px] font-semibold tracking-wider text-stone-500 uppercase">
                 <tr>
                   <th className="py-2.5 px-3">DevSupport</th>
                   <th className="py-2.5 px-3">GeneralSupport (AE)</th>
@@ -568,7 +568,7 @@ export default function TeamAnalytics() {
                     <td className="py-2.5 px-3 font-semibold text-gh-text">{s.devName}</td>
                     <td className="py-2.5 px-3 font-medium text-gh-muted">{s.aeName}</td>
                     <td className="py-2.5 px-3 text-gh-muted">
-                      {s.startTime ? new Date(s.startTime).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'}
+                      {formatShortDateTime(s.startTime, '-')}
                     </td>
                     <td className="py-2.5 px-3">
                       {s.endTime ? (

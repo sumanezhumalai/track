@@ -216,7 +216,7 @@ function AdminDashboardContent({ stats, onNavigate }) {
                   Real-time status distribution across active Kanban columns
                 </p>
               </div>
-              <span className="badge-role">System-Wide</span>
+              <span className="badge-meta">System-Wide</span>
             </div>
 
             {/* Segmented Visual Meter Bar */}
@@ -500,7 +500,7 @@ function DevDashboardContent({ stats, onNavigate }) {
                   Tasks assigned directly to you across all project boards
                 </p>
               </div>
-              <span className="badge-role">Personal</span>
+              <span className="badge-meta">Personal</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">

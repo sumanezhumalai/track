@@ -69,7 +69,7 @@ function CollapsibleSection({ title, badge, defaultOpen = true, children }) {
             {title}
           </h2>
           {badge !== undefined && badge !== null && (
-            <span className="px-1.5 py-0.2 rounded bg-stone-100 text-stone-600 text-[10px] font-medium border border-stone-200/70">
+            <span className="px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 text-[10px] font-medium border border-stone-200/70">
               {badge}
             </span>
           )}
@@ -568,7 +568,7 @@ function TicketDetailWorkspace() {
                     <div className="text-stone-900 font-medium mt-0.5 flex items-center gap-1.5">
                       <span>{ticket.productName}</span>
                       {ticket.projectId === null && (
-                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-stone-100 text-stone-500 border border-stone-200/70">
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 border border-stone-200/70">
                           Archived
                         </span>
                       )}
@@ -580,7 +580,7 @@ function TicketDetailWorkspace() {
                     <div className="text-stone-900 font-medium mt-0.5 flex items-center gap-1.5">
                       <span>{ticket.moduleText}</span>
                       {ticket.modulelistId === null && (
-                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-stone-100 text-stone-500 border border-stone-200/70">
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 border border-stone-200/70">
                           Archived
                         </span>
                       )}
@@ -596,7 +596,7 @@ function TicketDetailWorkspace() {
                         <span className="text-stone-400 italic font-normal">Not specified</span>
                       )}
                       {ticket.versionLabel && ticket.versionId === null && (
-                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-stone-100 text-stone-500 border border-stone-200/70">
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 border border-stone-200/70">
                           Archived
                         </span>
                       )}

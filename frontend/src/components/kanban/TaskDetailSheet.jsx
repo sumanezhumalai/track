@@ -18,6 +18,14 @@ import {
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import UserListDialog from '@/components/kanban/UserListDialog'
 import { cn } from '@/lib/utils'
 import { getPriorityColor, calculateProgress, formatDate, toDateString } from '@/lib/taskUtils'
@@ -58,6 +66,7 @@ export default function TaskDetailSheet({
     assigneeDevNames: [],
   })
   const [isUserDialogOpen, setIsUserDialogOpen] = useState(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [savingStatus, setSavingStatus] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState(false)
@@ -225,11 +234,16 @@ export default function TaskDetailSheet({
     }
   }
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (!isAdmin) return
-    if (!confirm(`Delete module "${task.title}"? This cannot be undone.`)) return
+    setDeleteDialogOpen(true)
+  }
+
+  const confirmDelete = async () => {
+    if (!isAdmin) return
     try {
       await api.delete(`/kanban/modules/${task.id}`)
+      setDeleteDialogOpen(false)
       onTaskDelete?.(task.id)
       onOpenChange(false)
     } catch (err) {
@@ -589,20 +603,40 @@ export default function TaskDetailSheet({
 
         {/* User selection dialog for edit mode assignees (Admin only) */}
         {isAdmin && (
-          <UserListDialog
-            open={isUserDialogOpen}
-            onOpenChange={setIsUserDialogOpen}
-            onSelectUser={(selected) => {
-              setEditData(d => ({ ...d, assigneeDevNames: selected.map(u => u.devName || u.name) }))
-            }}
-            selectedUsers={normalizedProjectMembers.filter(u =>
-              editAssigneeNames.includes(u.devName || u.name)
-            )}
-            users={normalizedProjectMembers}
-            title='Add Assignees'
-            confirmLabel='Add Assignees'
-            description='Select members to assign to this module.'
-          />
+          <>
+            <UserListDialog
+              open={isUserDialogOpen}
+              onOpenChange={setIsUserDialogOpen}
+              onSelectUser={(selected) => {
+                setEditData(d => ({ ...d, assigneeDevNames: selected.map(u => u.devName || u.name) }))
+              }}
+              selectedUsers={normalizedProjectMembers.filter(u =>
+                editAssigneeNames.includes(u.devName || u.name)
+              )}
+              users={normalizedProjectMembers}
+              title='Add Assignees'
+              confirmLabel='Add Assignees'
+              description='Select members to assign to this module.'
+            />
+            <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+              <DialogContent className='sm:max-w-md bg-white border-gh-border'>
+                <DialogHeader>
+                  <DialogTitle className='text-base text-stone-900'>Delete "{task.title}"?</DialogTitle>
+                  <DialogDescription className='text-xs text-stone-500'>
+                    This permanently removes the module along with its subtasks and assignees.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter className='gap-2 pt-2'>
+                  <button type='button' onClick={() => setDeleteDialogOpen(false)} className='btn-secondary'>
+                    Cancel
+                  </button>
+                  <button type='button' onClick={confirmDelete} className='btn-danger'>
+                    Delete Module
+                  </button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </>
         )}
       </SheetContent>
     </Sheet>

@@ -9,6 +9,7 @@ export default function TeamAvatarGroup({
   members = [],
   users = [],
   onAddMember,
+  onRemoveMember,
   isAdmin = false,
   selectedMemberDevNames = [],
   onToggleMemberFilter,
@@ -40,9 +41,13 @@ export default function TeamAvatarGroup({
   }
 
   const handleSelectUsers = (selected) => {
+    const selectedNames = new Set(selected.map(u => u.devName || u.name))
     selected
       .filter(user => !enrichedMembers.some(m => (m.devName || m.name) === (user.devName || user.name)))
       .forEach(user => onAddMember?.(user))
+    enrichedMembers
+      .filter(member => !selectedNames.has(member.devName || member.name))
+      .forEach(member => onRemoveMember?.(member))
   }
 
   return (
@@ -57,7 +62,7 @@ export default function TeamAvatarGroup({
           <button
             type='button'
             onClick={onClearMemberFilter}
-            className='group relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/80 hover:bg-emerald-100 hover:text-emerald-950 transition-colors cursor-pointer mr-2 shrink-0 shadow-2xs hover:z-30 focus:z-30'
+            className='group relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/80 hover:bg-emerald-100 hover:text-emerald-950 transition-colors cursor-pointer mr-2 shrink-0 shadow-xs hover:z-30 focus:z-30'
             aria-label='Clear member filter'
           >
             <span>Filter: {selectedMemberDevNames.length}</span>
@@ -103,7 +108,7 @@ export default function TeamAvatarGroup({
               >
                 <Avatar
                   className={cn(
-                    'h-8 w-8 rounded-full shadow-2xs transition-all duration-200',
+                    'h-8 w-8 rounded-full shadow-xs transition-all duration-200',
                     isSelected
                       ? 'ring-2 ring-emerald-600'
                       : 'ring-2 ring-white hover:ring-stone-300',
@@ -126,7 +131,7 @@ export default function TeamAvatarGroup({
                     <span className='text-xs font-semibold text-stone-900 flex items-center gap-1.5'>
                       <span>{member.name || memberKey}</span>
                       {isSelected && (
-                        <span className='inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200/70'>
+                        <span className='inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200/70'>
                           Active
                         </span>
                       )}
@@ -153,7 +158,7 @@ export default function TeamAvatarGroup({
                 setIsDialogOpen(true)
               }}
               className={cn(
-                'group relative bg-stone-100 ring-2 ring-white flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-stone-600 transition-all duration-300 hover:bg-emerald-50 hover:text-gh-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-green shadow-2xs hover:z-30 focus:z-30',
+                'group relative bg-stone-100 ring-2 ring-white flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-stone-600 transition-all duration-300 hover:bg-emerald-50 hover:text-gh-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gh-green shadow-xs hover:z-30 focus:z-30',
                 !isExpanded && enrichedMembers.length > 0 && '-ml-2'
               )}
               aria-label='Add member to project'
@@ -183,9 +188,9 @@ export default function TeamAvatarGroup({
           onSelectUser={handleSelectUsers}
           selectedUsers={enrichedMembers}
           users={availableUsers}
-          title='Add Project Members'
-          confirmLabel='Add Project Members'
-          description='Select users to add to the project.'
+          title='Manage Project Members'
+          confirmLabel='Save Members'
+          description='Check users to add them or uncheck existing members to remove them from this project.'
         />
       )}
     </>

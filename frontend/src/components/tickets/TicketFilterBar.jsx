@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Search, SlidersHorizontal, X, RotateCcw } from 'lucide-react'
 import StyledSelect from '@/components/analytics/StyledSelect'
+import { ticketsApi } from '@/api/tickets'
 import { TICKET_PRIORITIES, TICKET_STATUSES, getStatusStyle } from '@/lib/ticketConstants'
 import { cn } from '@/lib/utils'
 
@@ -21,7 +22,27 @@ export default function TicketFilterBar({
   compact = false,
 }) {
   const [panelOpen, setPanelOpen] = useState(false)
+  const [versions, setVersions] = useState([])
   const searchRef = useRef(null)
+
+  useEffect(() => {
+    if (!filters.projectId) {
+      setVersions([])
+      return
+    }
+    let active = true
+    ticketsApi
+      .getVersions(filters.projectId)
+      .then((rows) => {
+        if (active) setVersions(Array.isArray(rows) ? rows : [])
+      })
+      .catch(() => {
+        if (active) setVersions([])
+      })
+    return () => {
+      active = false
+    }
+  }, [filters.projectId])
 
   // ⌘K / Ctrl+K shortcut focuses search bar (inspired by Reference #2)
   useEffect(() => {
@@ -93,6 +114,10 @@ export default function TicketFilterBar({
   if (filters.modulelistId) {
     const found = (options?.modules || []).find((m) => String(m.modulelistId) === String(filters.modulelistId))
     activeChips.push({ key: 'modulelistId', label: `Module: ${found?.moduleText || filters.modulelistId}` })
+  }
+  if (filters.versionId) {
+    const foundV = versions.find((v) => String(v.versionId) === String(filters.versionId))
+    activeChips.push({ key: 'versionId', label: `Version: ${foundV?.label || `#${filters.versionId}`}` })
   }
   if (filters.versionLabel) activeChips.push({ key: 'versionLabel', label: `Version: ${filters.versionLabel}` })
   if (filters[personField]) activeChips.push({ key: personField, label: `${personLabel}: ${filters[personField]}` })
@@ -181,7 +206,7 @@ export default function TicketFilterBar({
             <StyledSelect
               label="Product"
               value={filters.projectId || ''}
-              onChange={(val) => onFilterChange({ projectId: val })}
+              onChange={(val) => onFilterChange({ projectId: val, versionId: '' })}
               options={productOptions}
               placeholder="All products"
               searchable
@@ -202,18 +227,32 @@ export default function TicketFilterBar({
               placeholder={`All ${personLabel.toLowerCase()}`}
               searchable
             />
-            <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
-                Version Label
-              </label>
-              <input
-                type="text"
-                value={filters.versionLabel || ''}
-                onChange={(e) => onFilterChange({ versionLabel: e.target.value })}
-                placeholder="e.g. v1.2"
-                className="input h-[30px] text-xs py-1"
+            {filters.projectId && versions.length > 0 ? (
+              <StyledSelect
+                label="Version"
+                value={filters.versionId || ''}
+                onChange={(val) => onFilterChange({ versionId: val, versionLabel: '' })}
+                options={[
+                  { value: '', label: 'All versions' },
+                  ...versions.map((v) => ({ value: String(v.versionId), label: v.label })),
+                ]}
+                placeholder="All versions"
+                searchable
               />
-            </div>
+            ) : (
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
+                  Version Label
+                </label>
+                <input
+                  type="text"
+                  value={filters.versionLabel || ''}
+                  onChange={(e) => onFilterChange({ versionLabel: e.target.value, versionId: '' })}
+                  placeholder="e.g. v1.2"
+                  className="input h-[30px] text-xs py-1"
+                />
+              </div>
+            )}
           </div>
 
           {!compact && (

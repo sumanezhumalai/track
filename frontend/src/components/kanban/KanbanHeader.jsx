@@ -10,6 +10,7 @@ export default function KanbanHeader({
   members = [],
   users = [],
   onAddMember,
+  onRemoveMember,
   onNewModule,
   onRefresh,
   isRefreshing = false,
@@ -47,6 +48,7 @@ export default function KanbanHeader({
           members={members}
           users={users}
           onAddMember={onAddMember}
+          onRemoveMember={onRemoveMember}
           isAdmin={isAdmin}
           selectedMemberDevNames={selectedMemberDevNames}
           onToggleMemberFilter={onToggleMemberFilter}

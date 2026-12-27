@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Plus,
   RefreshCw,
+  Loader2,
   Eye,
   MoreHorizontal,
   Clock,
@@ -36,12 +37,13 @@ import {
 } from '@/lib/ticketConstants'
 import { cn } from '@/lib/utils'
 
-const PAGE_SIZE = 20
+const PAGE_SIZES = [10, 20, 50]
 const FILTER_KEYS = [
   'status',
   'priority',
   'projectId',
   'modulelistId',
+  'versionId',
   'versionLabel',
   'assignee',
   'creator',
@@ -182,6 +184,8 @@ export default function TicketsPage() {
 
   const activeTab = searchParams.get('tab') === 'created' ? 'created' : 'assigned'
   const page = Math.max(0, Number.parseInt(searchParams.get('page') || '0', 10) || 0)
+  const rawSize = Number.parseInt(searchParams.get('size') || '20', 10)
+  const pageSize = PAGE_SIZES.includes(rawSize) ? rawSize : 20
 
   const filters = useMemo(() => {
     const obj = {}
@@ -197,7 +201,7 @@ export default function TicketsPage() {
     totalCreatedCount: 0,
     totalAssignedCount: 0,
     page: 0,
-    size: PAGE_SIZE,
+    size: 20,
     totalPages: 0,
   })
   const [loading, setLoading] = useState(true)
@@ -207,6 +211,32 @@ export default function TicketsPage() {
   // Sheet & Dialog states
   const [createOpen, setCreateOpen] = useState(false)
   const [actionState, setActionState] = useState({ type: null, ticket: null })
+
+  const updateParams = useCallback(
+    (updates) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          for (const [k, v] of Object.entries(updates)) {
+            if (
+              v === '' ||
+              v === null ||
+              v === undefined ||
+              (k === 'page' && Number(v) === 0) ||
+              (k === 'size' && Number(v) === 20)
+            ) {
+              next.delete(k)
+            } else {
+              next.set(k, String(v))
+            }
+          }
+          return next
+        },
+        { replace: true }
+      )
+    },
+    [setSearchParams]
+  )
 
   // Sync external URL changes into search input
   useEffect(() => {
@@ -221,19 +251,7 @@ export default function TicketsPage() {
       }
     }, 300)
     return () => clearTimeout(timer)
-  }, [searchInput])
-
-  const updateParams = (updates) => {
-    const next = new URLSearchParams(searchParams)
-    for (const [k, v] of Object.entries(updates)) {
-      if (v === '' || v === null || v === undefined || (k === 'page' && Number(v) === 0)) {
-        next.delete(k)
-      } else {
-        next.set(k, String(v))
-      }
-    }
-    setSearchParams(next, { replace: true })
-  }
+  }, [searchInput, filters.search, updateParams])
 
   const handleTabChange = (nextTab) => {
     const next = new URLSearchParams(searchParams)
@@ -269,7 +287,7 @@ export default function TicketsPage() {
     setLoading(true)
     setError(null)
     try {
-      const params = { ...filters, page, size: PAGE_SIZE }
+      const params = { ...filters, page, size: pageSize }
       const res =
         activeTab === 'created'
           ? await ticketsApi.listCreated(params)
@@ -280,7 +298,7 @@ export default function TicketsPage() {
     } finally {
       setLoading(false)
     }
-  }, [activeTab, filters, page])
+  }, [activeTab, filters, page, pageSize])
 
   useEffect(() => {
     loadOptions()
@@ -316,7 +334,7 @@ export default function TicketsPage() {
             <h1 className="text-xl font-semibold tracking-tight text-stone-900">
               Support Tickets
             </h1>
-            <span className="badge-role">Queue</span>
+            <span className="badge-meta">Queue</span>
           </div>
           <p className="text-xs text-stone-500 mt-0.5">
             Track, triage, and resolve developer-support issues with full audit history.
@@ -467,7 +485,7 @@ export default function TicketsPage() {
                     {loading ? (
                       <tr>
                         <td colSpan={8} className="py-16 text-center text-stone-400 text-xs">
-                          <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-gh-green" />
+                          <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-gh-green" />
                           Loading tickets...
                         </td>
                       </tr>
@@ -524,7 +542,7 @@ export default function TicketsPage() {
                                   {ticket.subject}
                                 </span>
                                 {isSelf && (
-                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-semibold uppercase tracking-wider bg-stone-100 text-stone-500 border border-stone-200/70 shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider bg-stone-100 text-stone-500 border border-stone-200/70 shrink-0">
                                     Self
                                   </span>
                                 )}
@@ -613,11 +631,25 @@ export default function TicketsPage() {
               </div>
 
               {/* Pagination Footer */}
-              <div className="px-4 py-3 border-t border-gh-border bg-stone-50/40 flex items-center justify-between gap-3 text-xs text-stone-500">
-                <span>
-                  Showing <strong className="text-stone-700">{startRow}–{endRow}</strong> of{' '}
-                  <strong className="text-stone-700">{data.filteredCount}</strong> entries
-                </span>
+              <div className="px-4 py-3 border-t border-gh-border bg-stone-50/40 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
+                <div className="flex items-center gap-3">
+                  <span>
+                    Showing <strong className="text-stone-700">{startRow}–{endRow}</strong> of{' '}
+                    <strong className="text-stone-700">{data.filteredCount}</strong> entries
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-stone-500">
+                    <span>Rows:</span>
+                    <select
+                      value={pageSize}
+                      onChange={(e) => updateParams({ size: Number(e.target.value), page: 0 })}
+                      className="h-7 px-2 rounded border border-gh-border bg-white text-[11px] text-stone-700 focus:outline-none focus:border-stone-400"
+                    >
+                      {PAGE_SIZES.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"

@@ -6,6 +6,7 @@ import {
   Trash2,
   ArrowRight,
 } from 'lucide-react'
+import { formatMonthYear } from '../lib/taskUtils'
 
 export default function ProjectCard({
   project,
@@ -26,12 +27,7 @@ export default function ProjectCard({
   const versionCount = sortedVersions.length || 1
 
   // Format timestamp: only month and year (e.g. "Oct 2026")
-  const formattedDate = project.createdAt
-    ? new Date(project.createdAt).toLocaleDateString('en-US', {
-        month: 'short',
-        year: 'numeric',
-      })
-    : 'Oct 2026'
+  const formattedDate = formatMonthYear(project.createdAt, 'Oct 2026')
 
   const handleCardClick = () => {
     if (onSelectProject) {
@@ -63,7 +59,7 @@ export default function ProjectCard({
   return (
     <div
       onClick={handleCardClick}
-      className="group bg-white border border-gh-border rounded-xl p-5 hover:border-stone-400/80 hover:shadow-dropdown transition-all duration-200 flex flex-col justify-between cursor-pointer relative select-none"
+      className="group bg-white border border-gh-border rounded-lg p-5 hover:border-stone-400/80 hover:shadow-dropdown transition-all duration-200 flex flex-col justify-between cursor-pointer relative select-none"
     >
       <div>
         {/* Top Header Row: Clean Left Title + Right Action Cluster */}

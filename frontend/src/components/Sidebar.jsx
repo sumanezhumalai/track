@@ -8,6 +8,7 @@ import {
   LineChart,
   LifeBuoy,
   ShieldCheck,
+  KeyRound,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -15,6 +16,7 @@ import {
 import api from '../api/axios'
 import { ticketsApi } from '../api/tickets'
 import { maintenanceApi } from '../api/maintenance'
+import ChangePasswordDialog from './ChangePasswordDialog'
 import egsLogo from '../assets/egs.png'
 import fingerprintSvg from '../assets/fingerprint.svg'
 import { getAvatarInitials, getStoredUser } from '../lib/avatar'
@@ -30,6 +32,7 @@ export default function Sidebar() {
   })
   const [assignedCount, setAssignedCount] = React.useState(0)
   const [maintenanceMap, setMaintenanceMap] = React.useState({})
+  const [passwordOpen, setPasswordOpen] = React.useState(false)
 
   React.useEffect(() => {
     let active = true
@@ -252,7 +255,7 @@ export default function Sidebar() {
                         className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"
                       />
                     ) : !isCollapsed && assignedCount > 0 ? (
-                      <span className="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-emerald-50 text-gh-greenDark border border-emerald-200/70 shrink-0">
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-gh-greenDark border border-emerald-200/70 shrink-0">
                         {assignedCount}
                       </span>
                     ) : null}
@@ -273,7 +276,7 @@ export default function Sidebar() {
                   {!isCollapsed ? (
                     <div className="px-2.5 text-[10px] uppercase font-semibold tracking-wider text-stone-400 mb-1.5 flex items-center justify-between">
                       <span>Management</span>
-                      <span className="text-[9px] bg-emerald-50 text-emerald-800 px-1 py-0.2 rounded font-medium border border-emerald-200/40">
+                      <span className="text-[9px] bg-emerald-50 text-emerald-800 px-1 py-0.5 rounded font-medium border border-emerald-200/40">
                         ADMIN
                       </span>
                     </div>
@@ -372,32 +375,54 @@ export default function Sidebar() {
                   </div>
                 </div>
 
-                <button
-                  onClick={handleLogout}
-                  title="Sign Out"
-                  className="p-1.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <button
+                    onClick={() => setPasswordOpen(true)}
+                    title="Change Password"
+                    className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded transition-colors cursor-pointer"
+                    aria-label="Change Password"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={handleLogout}
+                    title="Sign Out"
+                    className="p-1.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                    aria-label="Sign Out"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2 py-1">
                 <div
                   title={`${user.name} (${isAdmin ? 'Admin' : 'Engineer'})`}
-                  className="w-8 h-8 rounded-full bg-stone-100 text-stone-700 font-semibold text-[11px] flex items-center justify-center shrink-0 border border-stone-200 shadow-2xs"
+                  className="w-8 h-8 rounded-full bg-stone-100 text-stone-700 font-semibold text-[11px] flex items-center justify-center shrink-0 border border-stone-200 shadow-xs"
                 >
                   {getInitials(user.name)}
                 </div>
                 <button
+                  onClick={() => setPasswordOpen(true)}
+                  title="Change Password"
+                  className="w-8 h-8 flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-md transition-colors cursor-pointer"
+                  aria-label="Change Password"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                </button>
+                <button
                   onClick={handleLogout}
                   title="Sign Out"
                   className="w-8 h-8 flex items-center justify-center text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
+                  aria-label="Sign Out"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}
           </div>
+
+          <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
         </aside>
         )
 }

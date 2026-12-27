@@ -103,7 +103,7 @@ export default function StyledSelect({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full flex items-center justify-between gap-1.5 py-1.5 px-2.5 text-xs rounded-lg border transition-all duration-150 text-left select-none shadow-2xs ${
+        className={`w-full flex items-center justify-between gap-1.5 py-1.5 px-2.5 text-xs rounded-lg border transition-all duration-150 text-left select-none shadow-xs ${
           disabled
             ? 'bg-stone-50/80 border-stone-200/60 text-stone-400 cursor-not-allowed opacity-60'
             : isFiltered

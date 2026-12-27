@@ -87,7 +87,7 @@ export default function FeaturesModules() {
       setProjectToDelete(null)
       fetchProjectsAndVersions()
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete project.')
+      setError(err.response?.data?.message || 'Failed to delete project.')
     } finally {
       setDeleteLoading(false)
     }
@@ -115,7 +115,7 @@ export default function FeaturesModules() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gh-border">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight text-stone-900 font-untitled">
+            <h1 className="text-xl font-semibold tracking-tight text-stone-900">
               Features & Modules
             </h1>
             <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-200">
@@ -188,7 +188,7 @@ export default function FeaturesModules() {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="bg-white border border-gh-border rounded-xl p-5 h-44 animate-pulse flex flex-col justify-between"
+              className="bg-white border border-gh-border rounded-lg p-5 h-44 animate-pulse flex flex-col justify-between"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -203,7 +203,7 @@ export default function FeaturesModules() {
           ))}
         </div>
       ) : filteredProjects.length === 0 ? (
-        <div className="bg-white border border-gh-border rounded-xl p-12 text-center max-w-lg mx-auto">
+        <div className="bg-white border border-gh-border rounded-lg p-12 text-center max-w-lg mx-auto">
           <div className="w-12 h-12 rounded-2xl bg-stone-100 text-stone-500 flex items-center justify-center mx-auto mb-3">
             <FolderGit2 className="w-6 h-6 text-stone-400" />
           </div>
