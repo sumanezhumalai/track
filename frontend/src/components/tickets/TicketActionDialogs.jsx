@@ -12,13 +12,37 @@ import StyledSelect from '@/components/analytics/StyledSelect'
 import { ticketsApi, normalizeTicketError } from '@/api/tickets'
 import { ticketCountsChanged } from '@/lib/ticketConstants'
 
-function ErrorBox({ message }) {
-  if (!message) return null
+function TicketDialogShell({ open, onOpenChange, title, description, error, saving, submitLabel, submitClass = 'btn-primary', onSubmit, footerLeft, children }) {
   return (
-    <div className="p-2.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2">
-      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
-      <span>{message}</span>
-    </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md bg-white border-gh-border">
+        <DialogHeader>
+          <DialogTitle className="text-base text-stone-900">{title}</DialogTitle>
+          <DialogDescription className="text-xs text-stone-500">{description}</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} className="space-y-4">
+          {error && (
+            <div className="p-2.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
+              <span>{error}</span>
+            </div>
+          )}
+          {children}
+          <DialogFooter className={footerLeft ? 'gap-2 pt-2 sm:justify-between' : 'gap-2 pt-2'}>
+            {footerLeft}
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => onOpenChange(false)} className="btn-secondary" disabled={saving}>
+                Cancel
+              </button>
+              <button type="submit" className={submitClass} disabled={saving}>
+                {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{submitLabel}</span>
+              </button>
+            </div>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -28,8 +52,7 @@ export function ReassignDialog({ open, onOpenChange, ticket, options, isAdmin, c
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const isCreator = ticket?.createdBy === currentUser
-  const reasonRequired = Boolean(isAdmin && !isCreator)
+  const reasonRequired = Boolean(isAdmin && ticket?.createdBy !== currentUser)
 
   useEffect(() => {
     if (open) {
@@ -56,10 +79,7 @@ export function ReassignDialog({ open, onOpenChange, ticket, options, isAdmin, c
 
     setSaving(true)
     try {
-      const updated = await ticketsApi.reassign(ticket.ticketId, {
-        assignedTo,
-        reason: reason.trim() || null,
-      })
+      const updated = await ticketsApi.reassign(ticket.ticketId, { assignedTo, reason: reason.trim() || null })
       ticketCountsChanged()
       onOpenChange(false)
       onSuccess?.(updated, `Ticket #${ticket.ticketId} reassigned to ${assignedTo}.`)
@@ -71,51 +91,28 @@ export function ReassignDialog({ open, onOpenChange, ticket, options, isAdmin, c
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white border-gh-border">
-        <DialogHeader>
-          <DialogTitle className="text-base text-stone-900">
-            Reassign Ticket #{ticket?.ticketId}
-          </DialogTitle>
-          <DialogDescription className="text-xs text-stone-500">
-            Currently assigned to <strong className="text-stone-700">{ticket?.assignedTo}</strong>. Reassignment immediately transfers edit & attachment access.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <ErrorBox message={error} />
-          <StyledSelect
-            label="New Assignee *"
-            value={assignedTo}
-            onChange={setAssignedTo}
-            options={devOptions}
-            placeholder="Select developer..."
-            searchable
-          />
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
-              Reason {reasonRequired ? '*' : '(Optional)'}
-            </label>
-            <textarea
-              rows={3}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Explain why this ticket is being reassigned..."
-              className="input resize-none"
-              required={reasonRequired}
-            />
-          </div>
-          <DialogFooter className="gap-2 pt-2">
-            <button type="button" onClick={() => onOpenChange(false)} className="btn-secondary" disabled={saving}>
-              Cancel
-            </button>
-            <button type="submit" className="btn-primary" disabled={saving}>
-              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>Reassign</span>
-            </button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <TicketDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Reassign Ticket #${ticket?.ticketId}`}
+      description={
+        <>
+          Currently assigned to <strong className="text-stone-700">{ticket?.assignedTo}</strong>. Reassignment immediately transfers edit & attachment access.
+        </>
+      }
+      error={error}
+      saving={saving}
+      submitLabel="Reassign"
+      onSubmit={handleSubmit}
+    >
+      <StyledSelect label="New Assignee *" value={assignedTo} onChange={setAssignedTo} options={devOptions} placeholder="Select developer..." searchable />
+      <div>
+        <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
+          Reason {reasonRequired ? '*' : '(Optional)'}
+        </label>
+        <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Explain why this ticket is being reassigned..." className="input resize-none" required={reasonRequired} />
+      </div>
+    </TicketDialogShell>
   )
 }
 
@@ -142,10 +139,7 @@ export function DueDateDialog({ open, onOpenChange, ticket, onSuccess }) {
     }
     setSaving(true)
     try {
-      const updated = await ticketsApi.updateDueDate(ticket.ticketId, {
-        dueDate: value || null,
-        reason: reason.trim() || null,
-      })
+      const updated = await ticketsApi.updateDueDate(ticket.ticketId, { dueDate: value || null, reason: reason.trim() || null })
       onOpenChange(false)
       onSuccess?.(updated, value ? `Due date updated to ${value}.` : 'Due date cleared.')
     } catch (err) {
@@ -156,74 +150,37 @@ export function DueDateDialog({ open, onOpenChange, ticket, onSuccess }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white border-gh-border">
-        <DialogHeader>
-          <DialogTitle className="text-base text-stone-900">
-            Update Due Date · #{ticket?.ticketId}
-          </DialogTitle>
-          <DialogDescription className="text-xs text-stone-500">
-            All due-date changes are recorded in ticket history.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            submitValue(dueDate)
-          }}
-          className="space-y-4"
-        >
-          <ErrorBox message={error} />
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
-              Due Date
-            </label>
-            <input
-              type="date"
-              min={minDate}
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="input"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
-              Reason (Optional)
-            </label>
-            <textarea
-              rows={2}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Optional context for schedule change..."
-              className="input resize-none"
-            />
-          </div>
-          <DialogFooter className="gap-2 pt-2 sm:justify-between">
-            {ticket?.dueDate ? (
-              <button
-                type="button"
-                onClick={() => submitValue('')}
-                className="btn-danger-ghost"
-                disabled={saving}
-              >
-                Clear date
-              </button>
-            ) : (
-              <span />
-            )}
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => onOpenChange(false)} className="btn-secondary" disabled={saving}>
-                Cancel
-              </button>
-              <button type="submit" className="btn-primary" disabled={saving}>
-                {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Save Date</span>
-              </button>
-            </div>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <TicketDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Update Due Date · #${ticket?.ticketId}`}
+      description="All due-date changes are recorded in ticket history."
+      error={error}
+      saving={saving}
+      submitLabel="Save Date"
+      onSubmit={(e) => {
+        e.preventDefault()
+        submitValue(dueDate)
+      }}
+      footerLeft={
+        ticket?.dueDate ? (
+          <button type="button" onClick={() => submitValue('')} className="btn-danger-ghost" disabled={saving}>
+            Clear date
+          </button>
+        ) : (
+          <span />
+        )
+      }
+    >
+      <div>
+        <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Due Date</label>
+        <input type="date" min={minDate} value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="input" />
+      </div>
+      <div>
+        <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Reason (Optional)</label>
+        <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Optional context for schedule change..." className="input resize-none" />
+      </div>
+    </TicketDialogShell>
   )
 }
 
@@ -255,42 +212,21 @@ export function ResolveDialog({ open, onOpenChange, ticket, onSuccess }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white border-gh-border">
-        <DialogHeader>
-          <DialogTitle className="text-base text-stone-900">
-            Mark Resolved · #{ticket?.ticketId}
-          </DialogTitle>
-          <DialogDescription className="text-xs text-stone-500">
-            Submits your fix for verification. The ticket creator ({ticket?.createdBy}) can accept to close or reject to reopen.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <ErrorBox message={error} />
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
-              Resolution Note (Optional)
-            </label>
-            <textarea
-              rows={3}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Summarize what changed or how to verify..."
-              className="input resize-none"
-            />
-          </div>
-          <DialogFooter className="gap-2 pt-2">
-            <button type="button" onClick={() => onOpenChange(false)} className="btn-secondary" disabled={saving}>
-              Cancel
-            </button>
-            <button type="submit" className="btn-primary" disabled={saving}>
-              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>Mark Resolved</span>
-            </button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <TicketDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Mark Resolved · #${ticket?.ticketId}`}
+      description={`Submits your fix for verification. The ticket creator (${ticket?.createdBy}) can accept to close or reject to reopen.`}
+      error={error}
+      saving={saving}
+      submitLabel="Mark Resolved"
+      onSubmit={handleSubmit}
+    >
+      <div>
+        <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Resolution Note (Optional)</label>
+        <textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Summarize what changed or how to verify..." className="input resize-none" />
+      </div>
+    </TicketDialogShell>
   )
 }
 
@@ -314,12 +250,7 @@ export function ConfirmResolutionDialog({ open, onOpenChange, ticket, decision, 
     try {
       const updated = await ticketsApi.confirm(ticket.ticketId, decision, comment.trim() || null)
       onOpenChange(false)
-      onSuccess?.(
-        updated,
-        isAccept
-          ? `Ticket #${ticket.ticketId} accepted and Closed.`
-          : `Ticket #${ticket.ticketId} rejected and Reopened.`
-      )
+      onSuccess?.(updated, isAccept ? `Ticket #${ticket.ticketId} accepted and Closed.` : `Ticket #${ticket.ticketId} rejected and Reopened.`)
     } catch (err) {
       setError(normalizeTicketError(err, 'Failed to submit confirmation.').message)
     } finally {
@@ -328,48 +259,26 @@ export function ConfirmResolutionDialog({ open, onOpenChange, ticket, decision, 
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white border-gh-border">
-        <DialogHeader>
-          <DialogTitle className="text-base text-stone-900">
-            {isAccept ? `Accept & Close · #${ticket?.ticketId}` : `Reject & Reopen · #${ticket?.ticketId}`}
-          </DialogTitle>
-          <DialogDescription className="text-xs text-stone-500">
-            {isAccept
-              ? 'Closes this ticket permanently for normal users. Only an Admin can reopen a Closed ticket.'
-              : 'Returns this ticket to Reopened status so the assignee can resume investigation.'}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <ErrorBox message={error} />
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
-              Comment (Optional)
-            </label>
-            <textarea
-              rows={3}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder={isAccept ? 'Verification notes...' : 'Describe what failed verification...'}
-              className="input resize-none"
-            />
-          </div>
-          <DialogFooter className="gap-2 pt-2">
-            <button type="button" onClick={() => onOpenChange(false)} className="btn-secondary" disabled={saving}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className={isAccept ? 'btn-primary' : 'btn-danger'}
-              disabled={saving}
-            >
-              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>{isAccept ? 'Accept & Close' : 'Reject & Reopen'}</span>
-            </button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <TicketDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isAccept ? `Accept & Close · #${ticket?.ticketId}` : `Reject & Reopen · #${ticket?.ticketId}`}
+      description={
+        isAccept
+          ? 'Closes this ticket permanently for normal users. Only an Admin can reopen a Closed ticket.'
+          : 'Returns this ticket to Reopened status so the assignee can resume investigation.'
+      }
+      error={error}
+      saving={saving}
+      submitLabel={isAccept ? 'Accept & Close' : 'Reject & Reopen'}
+      submitClass={isAccept ? 'btn-primary' : 'btn-danger'}
+      onSubmit={handleSubmit}
+    >
+      <div>
+        <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Comment (Optional)</label>
+        <textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={isAccept ? 'Verification notes...' : 'Describe what failed verification...'} className="input resize-none" />
+      </div>
+    </TicketDialogShell>
   )
 }
 
@@ -402,42 +311,20 @@ export function AdminReopenDialog({ open, onOpenChange, ticket, onSuccess }) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white border-gh-border">
-        <DialogHeader>
-          <DialogTitle className="text-base text-stone-900">
-            Reopen Closed Ticket · #{ticket?.ticketId}
-          </DialogTitle>
-          <DialogDescription className="text-xs text-stone-500">
-            Admin-only action. Reason is permanently recorded in ticket history and the application audit trail.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <ErrorBox message={error} />
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">
-              Mandatory Reason *
-            </label>
-            <textarea
-              rows={3}
-              required
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Explain why this Closed ticket is being reopened..."
-              className="input resize-none"
-            />
-          </div>
-          <DialogFooter className="gap-2 pt-2">
-            <button type="button" onClick={() => onOpenChange(false)} className="btn-secondary" disabled={saving}>
-              Cancel
-            </button>
-            <button type="submit" className="btn-primary" disabled={saving}>
-              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>Reopen Ticket</span>
-            </button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <TicketDialogShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Reopen Closed Ticket · #${ticket?.ticketId}`}
+      description="Admin-only action. Reason is permanently recorded in ticket history and the application audit trail."
+      error={error}
+      saving={saving}
+      submitLabel="Reopen Ticket"
+      onSubmit={handleSubmit}
+    >
+      <div>
+        <label className="block text-[10px] font-semibold uppercase tracking-wider text-stone-500 mb-1">Mandatory Reason *</label>
+        <textarea rows={3} required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Explain why this Closed ticket is being reopened..." className="input resize-none" />
+      </div>
+    </TicketDialogShell>
   )
 }

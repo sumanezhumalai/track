@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -118,7 +118,6 @@ export default function UserListDialog({
                     )}
                   >
                     <Avatar className='h-9 w-9 shrink-0 border'>
-                      <AvatarImage src={user.avatar} alt={user.name} />
                       <AvatarFallback className={cn('text-xs font-semibold', getAvatarColorClass(user.name))}>
                         {user.initials || getAvatarInitials(user.name)}
                       </AvatarFallback>

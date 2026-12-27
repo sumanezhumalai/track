@@ -1,3 +1,7 @@
+import { formatDate, formatDateTime, toDateString } from './taskUtils'
+
+export { formatDateTime }
+
 export const TICKET_STATUSES = [
   'Open',
   'In Progress',
@@ -147,27 +151,21 @@ export function formatRelativeTime(isoInput) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-export { formatDateTime } from './taskUtils'
-
 export function formatDueDate(isoDate) {
   if (!isoDate) return 'No due date'
   const parts = String(isoDate).split('-')
   if (parts.length !== 3) return isoDate
   const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
-  if (Number.isNaN(date.getTime())) return isoDate
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatDate(date, isoDate)
 }
 
 export function isPastDue(isoDate, status) {
   if (!isoDate || status === 'Resolved' || status === 'Closed') return false
-  const today = new Date()
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-  return String(isoDate) < todayStr
+  return String(isoDate) < todayIsoDate()
 }
 
 export function todayIsoDate() {
-  const today = new Date()
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  return toDateString(new Date())
 }
 
 export function ticketCountsChanged() {

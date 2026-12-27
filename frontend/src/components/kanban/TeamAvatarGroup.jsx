@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { PlusIcon, X } from 'lucide-react'
 import UserListDialog from '@/components/kanban/UserListDialog'
 import { getAvatarColorClass, normalizeUserData } from '@/lib/avatar'
@@ -115,7 +115,6 @@ export default function TeamAvatarGroup({
                     isDimmed ? 'opacity-40 group-hover:opacity-85' : 'opacity-100'
                   )}
                 >
-                  <AvatarImage src={member.avatar} alt={member.name} />
                   <AvatarFallback className={cn('text-xs font-semibold', getAvatarColorClass(member.name))}>
                     {member.initials}
                   </AvatarFallback>

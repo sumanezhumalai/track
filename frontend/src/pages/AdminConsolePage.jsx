@@ -107,9 +107,9 @@ export default function AdminConsolePage() {
 
       {/* Active Admin Section */}
       <div key={activeTab} className="animate-view-fade-in">
-        {activeTab === 'users' && <UserManagement embedded />}
-        {activeTab === 'modules' && <TicketModulesPage embedded />}
-        {activeTab === 'status' && <MaintenancePage embedded />}
+        {activeTab === 'users' && <UserManagement />}
+        {activeTab === 'modules' && <TicketModulesPage />}
+        {activeTab === 'status' && <MaintenancePage />}
       </div>
     </div>
   )

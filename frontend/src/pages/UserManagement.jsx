@@ -30,7 +30,7 @@ import {
 import { getAvatarInitials, getAvatarColorClass } from '../lib/avatar'
 import { formatDate } from '../lib/taskUtils'
 
-export default function UserManagement({ embedded = false }) {
+export default function UserManagement() {
   const [activeTab, setActiveTab] = useState('DEV') // 'DEV' | 'AE'
   const [devUsers, setDevUsers] = useState([])
   const [aeUsers, setAeUsers] = useState([])
@@ -218,60 +218,25 @@ export default function UserManagement({ embedded = false }) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      {/* Header / Embedded Action Bar */}
-      {embedded ? (
-        <div className="flex items-center justify-end gap-2">
-          <button
-            onClick={fetchUsers}
-            disabled={loading}
-            className="btn-secondary"
-          >
-            <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
+      {/* Embedded Action Bar */}
+      <div className="flex items-center justify-end gap-2">
+        <button
+          onClick={fetchUsers}
+          disabled={loading}
+          className="btn-secondary"
+        >
+          <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+          <span>Refresh</span>
+        </button>
 
-          <button
-            onClick={openAddModal}
-            className="btn-primary"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Add {activeTab === 'DEV' ? 'Dev Engineer' : 'General Support'}</span>
-          </button>
-        </div>
-      ) : (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gh-border">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold tracking-tight text-stone-900">
-                User Directory
-              </h1>
-              <span className="badge-role">Admin Only</span>
-            </div>
-            <p className="text-xs text-stone-500 mt-0.5">
-              Manage access and accounts for DevSupport and GeneralSupport members.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={fetchUsers}
-              disabled={loading}
-              className="btn-secondary"
-            >
-              <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
-
-            <button
-              onClick={openAddModal}
-              className="btn-primary"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>Add {activeTab === 'DEV' ? 'Dev Engineer' : 'General Support'}</span>
-            </button>
-          </div>
-        </div>
-      )}
+        <button
+          onClick={openAddModal}
+          className="btn-primary"
+        >
+          <UserPlus className="w-3.5 h-3.5" />
+          <span>Add {activeTab === 'DEV' ? 'Dev Engineer' : 'General Support'}</span>
+        </button>
+      </div>
 
       {/* Notifications */}
       {successMsg && (

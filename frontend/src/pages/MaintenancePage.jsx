@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 
 const MAX_MSG_LEN = 255
 
-export default function MaintenancePage({ embedded = false }) {
+export default function MaintenancePage() {
   const [services, setServices] = useState([])
   const [draftMessages, setDraftMessages] = useState({})
   const [loading, setLoading] = useState(true)
@@ -106,34 +106,13 @@ export default function MaintenancePage({ embedded = false }) {
 
   return (
     <div className="space-y-6 animate-view-fade-in">
-      {/* Header / Embedded Action Bar */}
-      {embedded ? (
-        <div className="flex items-center justify-end">
-          <button type="button" onClick={loadStatuses} disabled={loading} className="btn-secondary">
-            <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />
-            <span>Refresh</span>
-          </button>
-        </div>
-      ) : (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gh-border">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold tracking-tight text-stone-900">
-                Service Status & Maintenance
-              </h1>
-              <span className="badge-role">Admin</span>
-            </div>
-            <p className="text-xs text-stone-500 mt-0.5">
-              Pause individual modules with a live maintenance banner. Changes take effect immediately across all sessions.
-            </p>
-          </div>
-
-          <button type="button" onClick={loadStatuses} disabled={loading} className="btn-secondary">
-            <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />
-            <span>Refresh</span>
-          </button>
-        </div>
-      )}
+      {/* Action Bar */}
+      <div className="flex items-center justify-end">
+        <button type="button" onClick={loadStatuses} disabled={loading} className="btn-secondary">
+          <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />
+          <span>Refresh</span>
+        </button>
+      </div>
 
       {flash && (
         <div className="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">

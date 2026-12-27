@@ -24,7 +24,7 @@ import { ticketsApi, normalizeTicketError } from '@/api/tickets'
 import { formatDateTime } from '@/lib/ticketConstants'
 import { cn } from '@/lib/utils'
 
-export default function TicketModulesPage({ embedded = false }) {
+export default function TicketModulesPage() {
   const [modules, setModules] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -151,44 +151,17 @@ export default function TicketModulesPage({ embedded = false }) {
 
   return (
     <div className="space-y-6 animate-view-fade-in">
-      {/* Header / Embedded Action Bar */}
-      {embedded ? (
-        <div className="flex items-center justify-end gap-2">
-          <button type="button" onClick={loadModules} disabled={loading} className="btn-secondary">
-            <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />
-            <span>Refresh</span>
-          </button>
-          <button type="button" onClick={openCreate} className="btn-primary">
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Module</span>
-          </button>
-        </div>
-      ) : (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gh-border">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold tracking-tight text-stone-900">
-                Ticket Modules
-              </h1>
-              <span className="badge-role">Admin</span>
-            </div>
-            <p className="text-xs text-stone-500 mt-0.5">
-              Manage the standalone module catalog for Support Tickets (separate from Kanban modules).
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={loadModules} disabled={loading} className="btn-secondary">
-              <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />
-              <span>Refresh</span>
-            </button>
-            <button type="button" onClick={openCreate} className="btn-primary">
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Module</span>
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Action Bar */}
+      <div className="flex items-center justify-end gap-2">
+        <button type="button" onClick={loadModules} disabled={loading} className="btn-secondary">
+          <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />
+          <span>Refresh</span>
+        </button>
+        <button type="button" onClick={openCreate} className="btn-primary">
+          <Plus className="w-3.5 h-3.5" />
+          <span>Add Module</span>
+        </button>
+      </div>
 
       {flash && (
         <div className="p-3 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">

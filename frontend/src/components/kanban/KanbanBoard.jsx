@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   Kanban,
@@ -157,7 +157,6 @@ function TaskCard({ task, isOverlay, onTaskClick, isHighlighted, ...props }) {
               <div className='flex -space-x-1 shrink-0'>
                 {assignees.slice(0, 3).map(assignee => (
                   <Avatar key={assignee.id || assignee.name} className='h-5 w-5 ring-2 ring-white shadow-xs' title={assignee.name}>
-                    <AvatarImage src={assignee.avatar} alt={assignee.name} />
                     <AvatarFallback className={cn('text-[9px] font-semibold tracking-tighter', getAvatarColorClass(assignee.name))}>
                       {assignee.initials || getAvatarInitials(assignee.name)}
                     </AvatarFallback>

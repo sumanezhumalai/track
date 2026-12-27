@@ -17,7 +17,7 @@ import {
   SheetDescription,
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   Dialog,
   DialogContent,
@@ -490,7 +490,6 @@ export default function TaskDetailSheet({
                     <div className='flex -space-x-2'>
                       {assignees.map(a => (
                         <Avatar key={a.id || a.name || a.devName} className='h-6 w-6 border-2 border-background' title={a.name}>
-                          <AvatarImage src={a.avatar} alt={a.name} />
                           <AvatarFallback className={cn('text-[10px] font-semibold', getAvatarColorClass(a.name))}>
                             {a.initials || getAvatarInitials(a.name)}
                           </AvatarFallback>

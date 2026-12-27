@@ -1,20 +1,17 @@
 import api from './axios'
+import { parseMaintenanceError } from './maintenance'
 
 /**
  * Normalizes backend errors into { status, code, message, maintenance }.
  */
 export function normalizeTicketError(err, fallback = 'Something went wrong. Please try again.') {
+  const maint = parseMaintenanceError(err)
+  if (maint) {
+    return { status: 503, code: 'MAINTENANCE', ...maint }
+  }
+
   const status = err?.response?.status ?? 0
   const data = err?.response?.data
-
-  if (status === 503 && data?.maintenance) {
-    return {
-      status,
-      code: 'MAINTENANCE',
-      maintenance: true,
-      message: data.message || 'Support Tickets is temporarily under maintenance.',
-    }
-  }
 
   if (data && typeof data === 'object' && !Array.isArray(data)) {
     return {
@@ -60,15 +57,8 @@ export async function normalizeBlobTicketError(err, fallback = 'Unable to load a
   return normalizeTicketError(err, fallback)
 }
 
-function cleanParams(params = {}) {
-  const cleaned = {}
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== '' && v !== null && v !== undefined) {
-      cleaned[k] = v
-    }
-  }
-  return cleaned
-}
+const cleanParams = (params = {}) =>
+  Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null))
 
 export const ticketsApi = {
   getOptions: async () => (await api.get('/tickets/options')).data,
